@@ -547,6 +547,11 @@ html.plain-font #rubuh{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Ari
   100%{transform:translate(calc(var(--dx)*1.05),var(--dy)) rotate(calc(var(--r1)*1.12))}
 }
 @keyframes rbDust{0%{opacity:0;transform:scale(.3) translateY(30px)}25%{opacity:.8}100%{opacity:0;transform:scale(2.2) translateY(-70px)}}
+
+/* ===== MENU HAMBURGER: gulir hanya untuk daftar menu, halaman belakang dikunci ===== */
+.sb-nav{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+body.menu-open #app{overflow:hidden;overscroll-behavior:none}
+body.menu-open{overscroll-behavior:none}
 </style>
 </head>
 <body>
@@ -832,7 +837,20 @@ html.plain-font #rubuh{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Ari
     g[1].forEach(function(m){T[m[0]]=m[1];h+='<button type="button" class="it" data-id="'+m[0]+'" style="--i:'+(n++)+'"><svg viewBox="0 0 24 24"><path d="'+I[m[0]]+'"/></svg>'+m[1]+'</button>';});
   });
   nav.innerHTML=h;
-  function setOpen(o){sb.classList.toggle('open',o);tg.setAttribute('aria-expanded',o);tg.setAttribute('aria-label',o?'Tutup menu':'Buka menu');}
+  (function(){ // saat menu terbuka, gulir di luar daftar menu (atau daftar yang tidak bisa digulir) tidak boleh menggeser halaman belakang
+    var nv=document.getElementById('sbNav'),box=document.getElementById('sb'),y0=0;
+    function guard(e){
+      if(!box.classList.contains('open'))return;
+      var inNav=nv&&nv.contains(e.target);
+      if(!inNav||nv.scrollHeight<=nv.clientHeight+1){if(e.cancelable)e.preventDefault();return;}
+      if(e.type==='touchmove'){var dy=e.touches[0].clientY-y0;if((dy>0&&nv.scrollTop<=0)||(dy<0&&nv.scrollTop+nv.clientHeight>=nv.scrollHeight-1)){if(e.cancelable)e.preventDefault();}}
+      else if(e.type==='wheel'){if((e.deltaY<0&&nv.scrollTop<=0)||(e.deltaY>0&&nv.scrollTop+nv.clientHeight>=nv.scrollHeight-1)){if(e.cancelable)e.preventDefault();}}
+    }
+    box.addEventListener('touchstart',function(e){y0=e.touches[0].clientY;},{passive:true});
+    box.addEventListener('touchmove',guard,{passive:false});
+    box.addEventListener('wheel',guard,{passive:false});
+  })();
+  function setOpen(o){document.body.classList.toggle('menu-open',!!o);sb.classList.toggle('open',o);tg.setAttribute('aria-expanded',o);tg.setAttribute('aria-label',o?'Tutup menu':'Buka menu');}
   tg.addEventListener('click',function(){setOpen(!sb.classList.contains('open'));});
   document.addEventListener('click',function(e){if(sb.classList.contains('open')&&!sb.contains(e.target))setOpen(false);});
   document.addEventListener('keydown',function(e){if(e.key==='Escape')setOpen(false);});
