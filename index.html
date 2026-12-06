@@ -1511,7 +1511,7 @@ html.plain-font body.in-app h1,html.plain-font body.in-app h2,html.plain-font bo
   var LP_HTML='<div class="lp-wrap"><form class="gl pf lp" id="lpForm" novalidate autocomplete="off">'
     +'<h3 class="lp-sec">Waktu dan lokasi</h3>'
     +'<div class="pf-g lp-in"><label for="lpTgl">Tanggal</label><input id="lpTgl" type="date"><span class="lp-hari" id="lpHari"></span></div>'
-    +'<div class="pf-g lp-in"><label for="lpLok">Lokasi Tugas</label><select id="lpLok"><option value="">Memuat\u2026</option></select><span class="pf-hint" id="lpLokH">Daftar lokasi diambil dari Surat Tugas yang berlaku pada tanggal di atas.</span></div>'
+    +'<div class="pf-g lp-in"><label for="lpLok">Lokasi Tugas</label><select id="lpLok"><option value="">Memuat\u2026</option></select><span class="pf-hint" id="lpLokH">Terisi otomatis dari Surat Tugas yang mencantumkan nama Anda pada tanggal di atas.</span></div>'
     +'<div class="lp-row t"><div class="pf-g lp-in"><label for="lpMul">Waktu Mulai Tugas</label><input id="lpMul" type="time"></div>'
     +'<div class="pf-g lp-in"><label for="lpSel">Waktu Selesai</label><input id="lpSel" type="time"></div></div>'
     +'<h3 class="lp-sec">Kegiatan</h3><div class="pf-g lp-in lp-ur"><label id="lpUrL">Uraian Kegiatan <span class="lp-cnt" id="lpCnt">0/3000</span></label><div class="lp-ur-list" id="lpUrList" role="group" aria-labelledby="lpUrL"></div><span class="pf-hint">Ketik satu kegiatan per baris. Tekan + (atau Enter) untuk menambah kegiatan, \u00d7 untuk menghapus.</span></div>'
@@ -1568,9 +1568,16 @@ html.plain-font body.in-app h1,html.plain-font body.in-app h2,html.plain-font bo
     if(HAS_GS){call(fn,args,done);return;}
     setTimeout(function(){done(fn==='apiLokasiPiket'?{ok:true,data:['Piket Rumah Jabatan Bupati (contoh)','Piket Kantor Bupati (contoh)']}:{ok:true,message:'Laporan tersimpan (mode pratinjau, tidak ada server).'});},250);
   }
-  function lpToday(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+  var SRV_OFF=0,LP_TZ=8*3600000; // SRV_OFF = selisih jam server dan perangkat; LP_TZ = WITA (UTC+8), sama dengan zona waktu server
+  function lpToday(){var d=new Date(Date.now()+SRV_OFF+LP_TZ);return d.getUTCFullYear()+'-'+('0'+(d.getUTCMonth()+1)).slice(-2)+'-'+('0'+d.getUTCDate()).slice(-2);}
+  function lpSync(r){if(r&&typeof r.now==='number')SRV_OFF=r.now-Date.now();}
+  function lpRid(){ // kode acak per laporan; dipakai lagi saat kirim ulang agar server tidak membuat laporan ganda
+    var s='abcdefghijklmnopqrstuvwxyz0123456789',a='',i,u;
+    try{u=new Uint8Array(16);crypto.getRandomValues(u);for(i=0;i<16;i++)a+=s[u[i]%36];}catch(e){a='';for(i=0;i<16;i++)a+=s[Math.floor(Math.random()*36)];}
+    return a;
+  }
   function lpInit(){
-    var f=$('lpForm'),tgl=$('lpTgl'),lok=$('lpLok'),ph=$('lpPh'),fotos=[],seq=0;
+    var f=$('lpForm'),tgl=$('lpTgl'),lok=$('lpLok'),ph=$('lpPh'),fotos=[],seq=0,rid='';
     tgl.max=lpToday();tgl.value=lpToday();
     function hari(){
       var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(tgl.value);
@@ -1590,13 +1597,24 @@ html.plain-font body.in-app h1,html.plain-font body.in-app h2,html.plain-font bo
     }
     function muatLokasi(){
       var t=tgl.value,keep=lok.value;
+      lok.disabled=false;
       if(!t){lok.innerHTML='<option value="">Pilih tanggal dahulu</option>';return;}
       lok.innerHTML='<option value="">Memuat\u2026</option>';
       pvMeta();
       lpApi('apiLokasiPiket',[SESSION,t],function(r){
+        lpSync(r);
+        var h=lpToday();tgl.max=h;
+        if(tgl.value>h){tgl.value=h;hari();muatLokasi();return;} // tanggal melewati hari ini menurut jam server
         if(tgl.value!==t)return; // tanggal sudah diganti lagi
-        if(!r||!r.ok){lok.innerHTML='<option value="">Gagal memuat</option>';msg(f,(r&&r.message)||'Gagal memuat lokasi.','err');return;}
-        if(!r.data.length){lok.innerHTML='<option value="">Tidak ada Surat Tugas pada tanggal ini</option>';return;}
+        if(!r||!r.ok){lok.innerHTML='<option value="">Gagal memuat</option>';msg(f,(r&&r.message)||'Gagal memuat lokasi.','err');pvMeta();return;}
+        if(!r.data.length){
+          lok.innerHTML='<option value="">'+(r.surat>0?'Nama Anda tidak tercantum pada Surat Tugas tanggal ini':'Tidak ada Surat Tugas pada tanggal ini')+'</option>';
+          pvMeta();return;
+        }
+        if(r.data.length===1){ // satu penugasan: terisi otomatis
+          lok.innerHTML='<option value="'+esc(r.data[0])+'">'+esc(r.data[0])+'</option>';
+          lok.value=r.data[0];lok.disabled=true;pvMeta();return;
+        }
         lok.innerHTML='<option value="">Pilih lokasi tugas</option>'+r.data.map(function(x){return '<option value="'+esc(x)+'">'+esc(x)+'</option>';}).join('');
         if(keep&&r.data.indexOf(keep)>=0)lok.value=keep;
         pvMeta();
@@ -1607,6 +1625,7 @@ html.plain-font body.in-app h1,html.plain-font body.in-app h2,html.plain-font bo
       ph.innerHTML=fotos.map(function(p){return '<figure><img alt="Dokumentasi" src="'+p.s+'"><button type="button" data-id="'+p.id+'" aria-label="Hapus foto">\u00d7</button></figure>';}).join('');
     }
     tgl.addEventListener('change',function(){hari();muatLokasi();});
+    tgl.addEventListener('focus',function(){tgl.max=lpToday();});
     lok.addEventListener('change',pvMeta);
     $('lpMul').addEventListener('input',pvMeta);$('lpSel').addEventListener('input',pvMeta);
     var LU=luInit('lp'),luJoin=LU.join,luTotal=LU.total,luReset=LU.reset;
@@ -1636,16 +1655,20 @@ html.plain-font body.in-app h1,html.plain-font body.in-app h2,html.plain-font bo
       e.preventDefault();
       var d={tanggal:tgl.value,lokasi:lok.value,mulai:$('lpMul').value,selesai:$('lpSel').value,uraian:luTotal(),foto:fotos.map(function(p){return p.s;})};
       if(!d.tanggal){msg(f,'Pilih tanggal.','err');return;}
-      if(!d.lokasi){msg(f,'Pilih lokasi tugas.','err');return;}
+      var hi=lpToday();tgl.max=hi;
+      if(d.tanggal>hi){msg(f,'Tanggal tidak boleh melebihi hari ini.','err');return;}
+      if(!d.lokasi){msg(f,'Lokasi tugas belum tersedia. Pastikan nama Anda tercantum pada Surat Tugas untuk tanggal ini.','err');return;}
       if(!d.mulai||!d.selesai){msg(f,'Isi waktu mulai dan waktu selesai.','err');return;}
       if(d.mulai===d.selesai){msg(f,'Waktu mulai dan waktu selesai tidak boleh sama.','err');return;}
       if(!luJoin().length){msg(f,'Isi minimal satu uraian kegiatan.','err');return;}
       if(d.uraian.length<10){msg(f,'Uraian kegiatan terlalu singkat (minimal 10 karakter).','err');return;}
       if(d.uraian.length>3000){msg(f,'Uraian kegiatan terlalu panjang (maksimal 3000 karakter).','err');return;}
+      if(!rid)rid=lpRid();d.rid=rid;
       msg(f,'','');busy(f,true);
       lpApi('apiSimpanLaporanPiket',[SESSION,d],function(r){
         busy(f,false);
-        if(!r||!r.ok){msg(f,(r&&r.message)||'Gagal menyimpan.','err');return;}
+        if(!r||!r.ok){msg(f,(r&&r.message)||'Gagal menyimpan.','err');return;} // rid dipertahankan: kirim ulang tidak membuat laporan ganda
+        rid='';
         $('lpMul').value='';$('lpSel').value='';luReset();fotos=[];gambar(); // gambar() juga menyegarkan ringkasan
         msg(f,r.message,'ok');
       });
@@ -1683,7 +1706,7 @@ html.plain-font body.in-app h1,html.plain-font body.in-app h2,html.plain-font bo
     },250);
   }
   function lapInit(c){
-    var p=c.p,f=$(p+'Form'),tgl=$(p+'Tgl'),ph=$(p+'Ph'),kec=$(p+'Kec'),kel=$(p+'Kel'),rt=$(p+'Rt'),fotos=[],seq=0;
+    var p=c.p,f=$(p+'Form'),tgl=$(p+'Tgl'),ph=$(p+'Ph'),kec=$(p+'Kec'),kel=$(p+'Kel'),rt=$(p+'Rt'),fotos=[],seq=0,rid='';
     function show(id,on){$(p+id).style.display=on?'':'none';}
     function opts(ph,arr){return '<option value="">'+ph+'</option>'+arr.map(function(x){return '<option value="'+esc(x)+'">'+esc(x)+'</option>';}).join('');}
     function curKec(){return (WIL||[]).filter(function(x){return x.k===kec.value;})[0];}
@@ -1707,18 +1730,19 @@ html.plain-font body.in-app h1,html.plain-font body.in-app h2,html.plain-font bo
       rt.value='';show('RtW',true);show('AlW',true);
     }
     function isiKec(){
-      if(!WIL.length){kec.innerHTML='<option value="">Belum ada data wilayah</option>';$(p+'WH').textContent='Data wilayah belum diisi pada sheet WILAYAH.';return;}
+      if(!WIL.length){kec.innerHTML='<option value="">Belum ada data wilayah</option>';$(p+'WH').textContent='Data wilayah belum diisi. Hubungi admin.';return;}
       kec.innerHTML=opts('Pilih kecamatan',WIL.map(function(x){return x.k;}));
     }
     if(WIL)isiKec();
     else lapApi('apiWilayah',[SESSION],function(r){
       if(!r||!r.ok){kec.innerHTML='<option value="">Gagal memuat</option>';msg(f,(r&&r.message)||'Gagal memuat data wilayah.','err');return;}
-      WIL=r.data;if($(p+'Form')===f)isiKec();
+      lpSync(r);WIL=r.data;if($(p+'Form')===f){isiKec();var h=lpToday();tgl.max=h;if(tgl.value>h){tgl.value=h;isi();}}
     });
     function gambar(){
       ph.innerHTML=fotos.map(function(q){return '<figure><img alt="Dokumentasi" src="'+q.s+'"><button type="button" data-id="'+q.id+'" aria-label="Hapus foto">\u00d7</button></figure>';}).join('');
     }
     tgl.addEventListener('change',isi);
+    tgl.addEventListener('focus',function(){tgl.max=lpToday();});
     kec.addEventListener('change',pilihKec);kel.addEventListener('change',pilihKel);
     var LU=luInit(p);
     $(p+'FotoBtn').addEventListener('click',function(){$(p+'FotoIn').click();});
@@ -1746,6 +1770,8 @@ html.plain-font body.in-app h1,html.plain-font body.in-app h2,html.plain-font bo
     f.addEventListener('submit',function(e){
       e.preventDefault();
       if(!tgl.value){msg(f,'Pilih tanggal.','err');return;}
+      var hi=lpToday();tgl.max=hi;
+      if(tgl.value>hi){msg(f,'Tanggal tidak boleh melebihi hari ini.','err');return;}
       var L=curKel();
       if(!kec.value){msg(f,'Pilih kecamatan.','err');return;}
       if(!kel.value){msg(f,'Pilih kelurahan.','err');return;}
@@ -1759,11 +1785,12 @@ html.plain-font body.in-app h1,html.plain-font body.in-app h2,html.plain-font bo
       if(ur.length<10){msg(f,'Uraian kegiatan terlalu singkat (minimal 10 karakter).','err');return;}
       if(ur.length>3000){msg(f,'Uraian kegiatan terlalu panjang (maksimal 3000 karakter).','err');return;}
       if(!fotos.length){msg(f,'Tambahkan minimal 1 foto dokumentasi.','err');return;}
+      if(!rid)rid=lpRid();
       msg(f,'','');busy(f,true);
-      lapApi(c.fn,[SESSION,{tanggal:tgl.value,kecamatan:kec.value,kelurahan:kel.value,rtrw:rtv,alamat:al,uraian:ur,foto:fotos.map(function(q){return q.s;})}],function(r){
+      lapApi(c.fn,[SESSION,{rid:rid,tanggal:tgl.value,kecamatan:kec.value,kelurahan:kel.value,rtrw:rtv,alamat:al,uraian:ur,foto:fotos.map(function(q){return q.s;})}],function(r){
         busy(f,false);
         if(!r||!r.ok){msg(f,(r&&r.message)||'Gagal menyimpan.','err');return;}
-        $(p+'Al').value='';rt.value='';LU.reset();fotos=[];gambar();
+        rid='';$(p+'Al').value='';rt.value='';LU.reset();fotos=[];gambar();
         kec.value='';pilihKec();msg(f,r.message,'ok');
       });
     });
@@ -1808,7 +1835,7 @@ html.plain-font body.in-app h1,html.plain-font body.in-app h2,html.plain-font bo
     +'<hr><div class="set-ab"><span><b>GLAGIT</b> \u2013 Gebrakan Laporan Digital</span><span>Versi '+APP_VER+' \u00b7 '+APP_TGL+'</span></div>'
     +'<details class="st-l"><summary><b>Panduan Singkat</b><span>Ketuk untuk membuka</span></summary><div class="st-lb"><ol class="set-ol">'
     +'<li>Lengkapi menu <b>Personel</b>: foto pas, tanda tangan, NIP, dan jabatan.</li>'
-    +'<li>Unggah PDF di menu <b>Surat Tugas</b>. Lokasi pada Laporan Piket diambil dari surat tugas yang berlaku pada tanggal laporan.</li>'
+    +'<li>Unggah PDF di menu <b>Surat Tugas</b>. Lokasi pada Laporan Piket terisi otomatis dari surat tugas yang mencantumkan nama Anda pada tanggal laporan.</li>'
     +'<li>Isi laporan di menu <b>Laporan Piket</b>, <b>Perda</b>, <b>PAM</b>, atau <b>Patroli</b>: pilih tanggal, lokasi (Kecamatan \u2192 Kelurahan \u2192 RT/RW \u2192 alamat), tulis uraian kegiatan, lalu tambahkan foto (maksimal 5).</li>'
     +'<li>Di sinyal lemah, pilih kualitas foto <b>Hemat Data</b> dan jangan menutup halaman saat laporan sedang disimpan.</li>'
     +'<li>Aktifkan <b>Pengingat Laporan Harian</b> agar diingatkan lewat email bila belum lapor.</li>'
