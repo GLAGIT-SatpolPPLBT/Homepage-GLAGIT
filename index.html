@@ -519,6 +519,34 @@ html.plain-font body.in-app h1,html.plain-font body.in-app h2,html.plain-font bo
 .lp-pv-m b{color:var(--text);font-weight:600}
 @media (max-width:560px){.lp-b{width:40px;height:40px}.lp-no{width:28px;height:28px}.lp-ur-row{grid-template-columns:28px minmax(0,1fr) 40px 40px;gap:6px}.lp-ph{gap:8px}.lp-ph figure{width:calc(33.333% - 6px);height:auto;aspect-ratio:1}.lp-pv{padding:16px}}
 @media (max-width:900px){.lp-wrap{flex-direction:column}.lp-wrap>.lp{width:100%;max-width:640px}.lp-pv{position:static;flex:none;width:100%;max-width:640px}}
+
+/* ===== PENGATURAN: dialog box solid / transparan ===== */
+html[data-dlg="solid"] .gl,html[data-dlg="solid"] .in-app .stats .gl,html[data-dlg="solid"] .in-app .drow .gl,html[data-dlg="solid"] .in-app .dtab,html[data-dlg="solid"] .dtip{background:#100d06!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-color:rgba(240,184,35,.55)!important}
+html[data-dlg="solid"][data-theme="light"] .in-app .gl,html[data-dlg="solid"][data-theme="light"] .in-app .stats .gl,html[data-dlg="solid"][data-theme="light"] .in-app .drow .gl,html[data-dlg="solid"][data-theme="light"] .in-app .dtab,html[data-dlg="solid"][data-theme="light"] .dtip{background:#fffaf0!important;border-color:rgba(138,90,0,.5)!important}
+html[data-dlg="solid"] .card{background:#0d0b06!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+
+/* ===== LAPORAN PIKET: tombol simpan terkunci (jadwal I / MK / L) ===== */
+.btn[data-lk]:disabled{cursor:not-allowed;filter:grayscale(.75);opacity:.55}
+.btn[data-lk]::before{content:"\1F512\00a0"}
+
+/* ===== ANIMASI KELUAR: aplikasi runtuh, login ada di belakangnya ===== */
+#rubuh{position:fixed;inset:0;z-index:900;overflow:hidden;pointer-events:none;color:var(--text);transition:opacity .4s ease}
+#rubuh.fade{opacity:0}
+html[data-theme="light"] #rubuh{--text:#2b2210;--muted:rgba(43,34,16,.72);--line:rgba(120,84,0,.45);--gold:#8a5a00;--gold2:#6b4300;--err:#b3261e;--ok:#1e7a3a}
+html.plain-font #rubuh{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;letter-spacing:0}
+#rubuh.shake{animation:rbShake .5s linear both}
+#rubuh .rb{position:absolute;overflow:hidden;will-change:transform;animation:rbFall var(--dur) linear var(--dl) both}
+#rubuh .rb-h{position:absolute}
+#rubuh .rb-d{position:absolute;bottom:-70px;margin-left:-60px;border-radius:50%;pointer-events:none;opacity:0;background:radial-gradient(circle,rgba(214,200,170,.62),rgba(150,140,120,.28) 55%,transparent 72%);filter:blur(14px);animation:rbDust 1.4s ease-out both}
+@keyframes rbShake{0%{transform:translate(0,0)}10%{transform:translate(-3px,1px) rotate(-.15deg)}20%{transform:translate(3px,-1px) rotate(.15deg)}30%{transform:translate(-4px,2px) rotate(-.2deg)}40%{transform:translate(4px,-2px) rotate(.2deg)}50%{transform:translate(-3px,1px)}60%{transform:translate(3px,0)}75%{transform:translate(-2px,1px)}100%{transform:none}}
+@keyframes rbFall{
+  0%{transform:translate(0,0) rotate(0);animation-timing-function:ease-out}
+  10%{transform:translate(var(--sx),var(--sy)) rotate(var(--r0));animation-timing-function:cubic-bezier(.5,0,1,.6)}
+  76%{transform:translate(var(--dx),var(--dy)) rotate(var(--r1));animation-timing-function:ease-out}
+  88%{transform:translate(calc(var(--dx)*1.03),calc(var(--dy) - var(--bn))) rotate(calc(var(--r1)*1.08));animation-timing-function:ease-in}
+  100%{transform:translate(calc(var(--dx)*1.05),var(--dy)) rotate(calc(var(--r1)*1.12))}
+}
+@keyframes rbDust{0%{opacity:0;transform:scale(.3) translateY(30px)}25%{opacity:.8}100%{opacity:0;transform:scale(2.2) translateY(-70px)}}
 </style>
 </head>
 <body>
@@ -642,9 +670,11 @@ html.plain-font body.in-app h1,html.plain-font body.in-app h2,html.plain-font bo
   if(['hemat','standar','tinggi'].indexOf(PREF.foto)<0)PREF.foto='standar';
   if(['normal','besar','sangat'].indexOf(PREF.font)<0)PREF.font='normal';
   PREF.plain=PREF.plain===true;
+  if(['id','en'].indexOf(PREF.lang)<0)PREF.lang='id';
+  if(['trans','solid'].indexOf(PREF.dlg)<0)PREF.dlg='trans';
   var FOTO_Q={hemat:{d:960,q:.6},standar:{d:1280,q:.8},tinggi:{d:1920,q:.9}}; // d = sisi terpanjang (px), q = kualitas JPEG awal
   function fotoQ(){return FOTO_Q[PREF.foto]||FOTO_Q.standar;}
-  function prefApply(){var r=document.documentElement;r.setAttribute('data-theme',PREF.theme);r.setAttribute('data-font',PREF.font);r.classList.toggle('no-anim',!PREF.anim);r.classList.toggle('plain-font',PREF.plain);}
+  function prefApply(){var r=document.documentElement;r.setAttribute('data-theme',PREF.theme);r.setAttribute('data-font',PREF.font);r.classList.toggle('no-anim',!PREF.anim);r.classList.toggle('plain-font',PREF.plain);r.setAttribute('data-dlg',PREF.dlg);r.lang=PREF.lang;}
   function prefSave(){try{localStorage.setItem(PREF_K,JSON.stringify(PREF));}catch(x){}}
   function noFx(){return !PREF.anim||RM;}
   prefApply();
@@ -1593,7 +1623,8 @@ html.plain-font body.in-app h1,html.plain-font body.in-app h2,html.plain-font bo
     return a;
   }
   function lpInit(){
-    var f=$('lpForm'),tgl=$('lpTgl'),lok=$('lpLok'),ph=$('lpPh'),tm=$('lpTm'),ts=$('lpTs'),fotos=[],seq=0,rid='',cur=null;
+    var f=$('lpForm'),tgl=$('lpTgl'),lok=$('lpLok'),ph=$('lpPh'),tm=$('lpTm'),ts=$('lpTs'),fotos=[],seq=0,rid='',cur=null,lk=false,LK_MSG='Laporan piket hanya dapat disimpan pada Shift Pagi (P) atau Shift Malam (M). Tombol Simpan terkunci untuk jadwal Istirahat (I) dan Masuk Kantor (MK).';
+    function kunciUpdate(){var b=f.querySelector('button.btn[type="submit"]');if(!b)return;b.disabled=lk;if(lk)b.setAttribute('data-lk','1');else b.removeAttribute('data-lk');}
     tgl.max=lpToday();tgl.value=lpToday();$('lpNama').value=USER||'';
     function rjOn(){return !!(cur&&cur.rj);}
     function hari(){
@@ -1622,8 +1653,8 @@ html.plain-font body.in-app h1,html.plain-font body.in-app h2,html.plain-font bo
       tm.max=lpToday();tm.value=tgl.value;
       ts.min=tm.value;ts.max=lpAddDay(tm.value,1);ts.value=cur&&cur.kode==='M'?lpAddDay(tm.value,1):tm.value;
     }
-    function setLok(d,info,hint){ // d = {judul,kode,shift,rj} atau null
-      cur=d;lok.value=d?d.judul:'';lok.placeholder=info||'';
+    function setLok(d,info,hint,kunci){ // d = {judul,kode,shift,rj} atau null; kunci = true mengunci tombol SIMPAN LAPORAN
+      cur=d;lok.value=d?d.judul:'';lok.placeholder=info||'';lk=!!kunci;kunciUpdate();
       $('lpRjW').style.display=rjOn()?'':'none';
       if(rjOn()){$('lpShift').value=shiftTeks();aturTgl();}
       $('lpLokH').textContent=hint||'Terisi otomatis dari Surat Tugas yang mencantumkan nama Anda pada tanggal di atas.';
@@ -1642,6 +1673,14 @@ html.plain-font body.in-app h1,html.plain-font body.in-app h2,html.plain-font bo
         if(r.nama){$('lpNama').value=r.nama;}
         var det=(r.detail&&r.detail.length)?r.detail:(r.data||[]).map(function(j){return {judul:j,kode:'',shift:'',rj:LP_RJ(j)};});
         if(!det.length){setLok(null,r.surat>0?'Nama Anda tidak tercantum pada Surat Tugas tanggal ini':'Tidak ada Surat Tugas pada tanggal ini');return;}
+        // Hanya Shift Pagi (P) dan Malam (M) yang ditampilkan. Istirahat (I), Masuk Kantor (MK), dan Libur (L) dikunci.
+        var okDet=det.filter(function(x){var k=String(x.kode||'').toUpperCase();return !k||k==='M'||k==='P';});
+        if(!okDet.length){
+          var d0=det[0],kk=String(d0.kode||'').toUpperCase();
+          setLok(null,'Jadwal Anda hari ini: '+(d0.shift||kk)+' ('+kk+')',LK_MSG,true);
+          msg(f,LK_MSG,'err');return;
+        }
+        det=okDet;
         setLok(det[0],'',det.length>1?'Anda tercantum pada '+det.length+' lokasi pada tanggal ini. Yang ditampilkan: '+det[0].judul+'.':'');
       });
     }
@@ -1698,6 +1737,7 @@ html.plain-font body.in-app h1,html.plain-font body.in-app h2,html.plain-font bo
     });
     f.addEventListener('submit',function(e){
       e.preventDefault();
+      if(lk){msg(f,LK_MSG,'err');return;}
       var d={tanggal:tgl.value,lokasi:lok.value,mulai:$('lpMul').value,selesai:$('lpSel').value,uraian:luTotal(),foto:fotos.map(function(p){return p.s;})};
       if(!d.tanggal){msg(f,'Pilih tanggal.','err');return;}
       var hi=lpToday();tgl.max=hi;
@@ -1719,7 +1759,7 @@ html.plain-font body.in-app h1,html.plain-font body.in-app h2,html.plain-font bo
       if(!rid)rid=lpRid();d.rid=rid;
       msg(f,'','');busy(f,true);
       lpApi('apiSimpanLaporanPiket',[SESSION,d],function(r){
-        busy(f,false);
+        busy(f,false);kunciUpdate();
         if(!r||!r.ok){msg(f,(r&&r.message)||'Gagal menyimpan.','err');return;} // rid dipertahankan: kirim ulang tidak membuat laporan ganda
         rid='';
         $('lpMul').value='';$('lpSel').value='';luReset();fotos=[];if(rjOn())aturTgl();gambar(); // gambar() juga menyegarkan ringkasan
@@ -1936,7 +1976,7 @@ html.plain-font body.in-app h1,html.plain-font body.in-app h2,html.plain-font bo
   }
 
   // ===== MENU PENGATURAN =====
-  var APP_VER='1.0.0',APP_TGL='Desember 2026';
+  var APP_VER='1.1.0',APP_TGL='Desember 2026';
   var SET_OPT={
     foto:[['hemat','Hemat Data'],['standar','Standar'],['tinggi','Tinggi']],
     font:[['normal','Normal'],['besar','Besar'],['sangat','Sangat Besar']]
@@ -1960,6 +2000,8 @@ html.plain-font body.in-app h1,html.plain-font body.in-app h2,html.plain-font bo
     +'<div class="gl pf set"><h2 class="set-h">Tampilan</h2>'
     +'<div class="set-row"><div class="set-t"><b>Tema</b><span>Pilih tampilan gelap atau terang untuk area aplikasi.</span></div>'+setSw('setTh',lt,'Tema terang','Gelap','Terang')+'</div>'
     +'<hr><div class="set-row"><div class="set-t"><b>Animasi</b><span>Matikan untuk tampilan lebih ringan dan hemat baterai.</span></div>'+setSw('setAn',PREF.anim,'Animasi','Mati','Nyala')+'</div>'
+    +'<hr><div class="set-row"><div class="set-t"><b>Bahasa</b><span>Pilih bahasa tampilan aplikasi.</span></div>'+setSw('setLg',PREF.lang==='en','Bahasa Inggris','Indonesia','English')+'</div>'
+    +'<hr><div class="set-row"><div class="set-t"><b>Transparansi Dialog Box</b><span>Solid: kotak panel buram penuh. Transparan: kotak panel tembus pandang.</span></div>'+setSw('setDg',PREF.dlg==='trans','Transparansi dialog box','Solid','Transparan')+'</div>'
     +'<hr><div class="set-t"><b>Ukuran Huruf</b></div>'+setSeg('font')
     +'<hr><div class="set-row"><div class="set-t"><b>Huruf Mudah Dibaca</b><span>Ganti huruf hias dengan huruf polos yang lebih jelas.</span></div>'+setSw('setPl',PREF.plain,'Huruf mudah dibaca','','')+'</div></div>'
     +'<div class="gl pf set"><h2 class="set-h">Foto</h2><div class="set-t"><b>Kualitas Foto</b><span>Berlaku untuk foto dokumentasi pada semua laporan.</span></div>'+setSeg('foto')+'</div>'
@@ -1972,12 +2014,7 @@ html.plain-font body.in-app h1,html.plain-font body.in-app h2,html.plain-font bo
     +'<div class="pf-btns" id="setAdm"><span class="pf-hint">Memuat\u2026</span></div>'
     +'<hr><div class="set-ab"><span><b>GLAGIT</b> \u2013 Gebrakan Laporan Digital</span><span>Versi '+APP_VER+' \u00b7 '+APP_TGL+'</span></div>'
     +'<details class="st-l"><summary><b>Panduan Singkat</b><span>Ketuk untuk membuka</span></summary><div class="st-lb"><ol class="set-ol">'
-    +'<li>Lengkapi menu <b>Personel</b>: foto pas, tanda tangan, NIP, dan jabatan.</li>'
-    +'<li>Unggah PDF di menu <b>Surat Tugas</b>. Lokasi pada Laporan Piket terisi otomatis dari surat tugas yang mencantumkan nama Anda pada tanggal laporan.</li>'
-    +'<li>Isi laporan di menu <b>Laporan Piket</b>, <b>Perda</b>, <b>PAM</b>, atau <b>Patroli</b>: pilih tanggal, lokasi (Kecamatan \u2192 Kelurahan \u2192 RT/RW \u2192 alamat), tulis uraian kegiatan, lalu tambahkan foto (maksimal 5).</li>'
-    +'<li>Di sinyal lemah, pilih kualitas foto <b>Hemat Data</b> dan jangan menutup halaman saat laporan sedang disimpan.</li>'
-    +'<li>Aktifkan <b>Pengingat Laporan Harian</b> agar diingatkan lewat email bila belum lapor.</li>'
-    +'<li>Jika ponsel hilang, gunakan <b>Keluar dari Semua Perangkat</b>, lalu ganti password. Jangan membagikan password Anda.</li>'
+    +setGuide()
     +'</ol></div></details></div></div>';
   }
   function setApi(fn,args,done){
@@ -1992,11 +2029,14 @@ html.plain-font body.in-app h1,html.plain-font body.in-app h2,html.plain-font bo
         el.setAttribute('aria-checked',on);PREF[key]=val(on);prefApply();prefSave();
         if($(id+'L'))$(id+'L').classList.toggle('on',!on);
         if($(id+'R'))$(id+'R').classList.toggle('on',on);
+        if(key==='lang'){render('atur');i18nSync();}
       });
     }
     sw('setTh','theme',function(on){return on?'light':'dark';});
     sw('setAn','anim',function(on){return on;});
     sw('setPl','plain',function(on){return on;});
+    sw('setLg','lang',function(on){return on?'en':'id';});
+    sw('setDg','dlg',function(on){return on?'trans':'solid';});
     ['foto','font'].forEach(function(key){
       $('setSeg_'+key).addEventListener('click',function(e){
         var b=e.target.closest('button');if(!b)return;
@@ -2035,7 +2075,7 @@ html.plain-font body.in-app h1,html.plain-font body.in-app h2,html.plain-font bo
       setApi('apiKeluarSemuaPerangkat',[SESSION],function(r){
         out.disabled=false;out.dataset.arm='';out.textContent='Keluar dari semua perangkat';
         if(!r||!r.ok){msg(outM.parentNode,(r&&r.message)||'Gagal mengakhiri sesi.','err');return;}
-        SESSION=null;logout();
+        SESSION=null;logout(true);
       });
     });
     // Kontak admin
@@ -2051,6 +2091,261 @@ html.plain-font body.in-app h1,html.plain-font body.in-app h2,html.plain-font bo
     setApi('apiKontakAdmin',[SESSION],tampil);
   }
 
+  // ===== BAHASA: Indonesia <-> Inggris (kamus teks; menerjemahkan area aplikasi saat PREF.lang === 'en') =====
+  var I18N_EN={
+    "Utama":"Main","Akun":"Account","Laporan":"Reports","Personel":"Personnel","Dashboard":"Dashboard","Surat Tugas":"Assignment Letter",
+    "Laporan PAM":"PAM Report","Laporan Patroli":"Patrol Report","Laporan Perda":"Perda Report","Laporan Piket":"Piket Report",
+    "Pengaturan":"Settings","Keluar":"Sign Out","Buka menu":"Open menu","Tutup menu":"Close menu","Menu utama":"Main menu","Role pengguna":"User role",
+    "Data diri petugas.":"Officer personal data.",
+    "Unggah PDF surat tugas untuk membaca nomor dan pembagian tugas.":"Upload the assignment letter PDF to read its number and duty roster.",
+    "Isi laporan piket sesuai penugasan pada Surat Tugas.":"Fill in the piket report according to your assignment letter.",
+    "Atur tampilan aplikasi dan hubungi admin.":"Adjust the app display and contact the admin.",
+    "Tampilan":"Display","Tema":"Theme","Tema terang":"Light theme","Gelap":"Dark","Terang":"Light",
+    "Pilih tampilan gelap atau terang untuk area aplikasi.":"Choose a dark or light look for the app area.",
+    "Animasi":"Animation","Mati":"Off","Nyala":"On","Matikan untuk tampilan lebih ringan dan hemat baterai.":"Turn off for a lighter display that saves battery.",
+    "Bahasa":"Language","Bahasa Inggris":"English language","Indonesia":"Indonesian","English":"English",
+    "Pilih bahasa tampilan aplikasi.":"Choose the app display language.",
+    "Transparansi Dialog Box":"Dialog Box Transparency","Transparansi dialog box":"Dialog box transparency","Solid":"Solid","Transparan":"Transparent",
+    "Solid: kotak panel buram penuh. Transparan: kotak panel tembus pandang.":"Solid: fully opaque panels. Transparent: see-through glass panels.",
+    "Ukuran Huruf":"Font Size","Normal":"Normal","Besar":"Large","Sangat Besar":"Extra Large",
+    "Ukuran huruf bawaan aplikasi.":"The app's default font size.","Tulisan di area konten diperbesar sekitar 15%.":"Text in the content area is enlarged by about 15%.","Tulisan di area konten diperbesar sekitar 30%.":"Text in the content area is enlarged by about 30%.",
+    "Huruf Mudah Dibaca":"Easy-to-Read Font","Huruf mudah dibaca":"Easy-to-read font","Ganti huruf hias dengan huruf polos yang lebih jelas.":"Replace the decorative font with a plain, clearer one.",
+    "Foto":"Photo","Kualitas Foto":"Photo Quality","Berlaku untuk foto dokumentasi pada semua laporan.":"Applies to documentation photos on all reports.",
+    "Hemat Data":"Data Saver","Standar":"Standard","Tinggi":"High",
+    "Foto dikecilkan hingga sisi terpanjang 960 px. Paling cepat diunggah, cocok untuk sinyal lemah.":"Photos are shrunk to a longest side of 960 px. Fastest to upload, good for weak signal.",
+    "Sisi terpanjang 1280 px. Seimbang antara kejelasan dan kecepatan unggah.":"Longest side 1280 px. A balance between clarity and upload speed.",
+    "Sisi terpanjang 1920 px. Paling jelas, tetapi unggahan lebih lama di jaringan lemah.":"Longest side 1920 px. Clearest, but uploads take longer on a weak network.",
+    "Notifikasi & Keamanan":"Notifications & Security","Pengingat Laporan Harian":"Daily Report Reminder","Pengingat laporan harian":"Daily report reminder",
+    "Memuat…":"Loading…","Memuat data…":"Loading data…","Gagal memuat":"Failed to load","Gagal memuat pengaturan.":"Failed to load settings.",
+    "Keluar dari Semua Perangkat":"Sign Out of All Devices","Keluar dari semua perangkat":"Sign out of all devices","Klik lagi untuk konfirmasi":"Click again to confirm",
+    "Mengakhiri semua sesi masuk akun ini, termasuk di perangkat ini. Gunakan jika ponsel hilang atau dipakai orang lain.":"Ends every login session of this account, including this device. Use it if your phone is lost or used by someone else.",
+    "Gagal mengakhiri sesi.":"Failed to end the sessions.","Semua sesi telah diakhiri.":"All sessions have been ended.",
+    "Bantuan":"Help","Hubungi Admin":"Contact Admin","Butuh bantuan akun, data wilayah, atau kendala laporan? Hubungi admin.":"Need help with your account, region data, or a report problem? Contact the admin.",
+    "Kontak admin belum diatur.":"Admin contact has not been set.","Gagal memuat kontak admin.":"Failed to load admin contact.",
+    "Panduan Singkat":"Quick Guide","Ketuk untuk membuka":"Tap to open","– Gebrakan Laporan Digital":"– Digital Reporting Breakthrough",
+    "Mode pratinjau, tidak ada server.":"Preview mode, no server.",
+    // Laporan Piket / Perda / PAM / Patroli
+    "Waktu dan lokasi":"Time and location","Tanggal":"Date","Tanggal Laporan":"Report Date","Hari":"Day","Bulan":"Month","Tahun":"Year","Hari / Tanggal":"Day / Date",
+    "Nama Lengkap Petugas":"Officer Full Name","Nama Petugas":"Officer Name","Lokasi Tugas":"Duty Location","Lokasi":"Location","Lokasi – Kecamatan":"Location – District",
+    "Kecamatan":"District","Kelurahan":"Village","Alamat Lengkap":"Full Address","RT/RW":"RT/RW","Contoh: 001/002":"Example: 001/002","Nama jalan, nomor, patokan lokasi":"Street name, number, landmark",
+    "Shift":"Shift","Pagi":"Morning","Malam":"Night","Istirahat":"Rest","Masuk Kantor":"Office Duty","Libur":"Day off",
+    "Tanggal Mulai":"Start Date","Tanggal Selesai":"End Date","Waktu Mulai Tugas":"Duty Start Time","Waktu Selesai":"End Time","Waktu":"Time",
+    "Kegiatan":"Activities","Uraian Kegiatan":"Activity Description","Dokumentasi":"Documentation","Tambah Foto":"Add Photo","Belum ada foto":"No photos yet",
+    "Ketik satu kegiatan per baris. Tekan + (atau Enter) untuk menambah kegiatan, × untuk menghapus.":"Type one activity per line. Press + (or Enter) to add an activity, × to delete.",
+    "Maksimal 5 foto. Foto dikecilkan otomatis dan disimpan di Google Drive.":"Maximum 5 photos. Photos are resized automatically and saved to Google Drive.",
+    "Minimal 1, maksimal 5 foto. Foto dikecilkan otomatis dan disimpan di Google Drive.":"At least 1, maximum 5 photos. Photos are resized automatically and saved to Google Drive.",
+    "Hapus foto":"Delete photo","Hapus":"Delete","Belum ada uraian kegiatan.":"No activity description yet.","Preview laporan":"Report preview","Preview Laporan":"Report Preview",
+    "SIMPAN LAPORAN":"SAVE REPORT","SIMPAN":"SAVE","DOWNLOAD":"DOWNLOAD","Menyiapkan PDF…":"Preparing PDF…","PDF laporan diunduh.":"Report PDF downloaded.",
+    "Terisi otomatis dari Surat Tugas yang mencantumkan nama Anda pada tanggal di atas.":"Filled in automatically from the assignment letter that lists your name on the date above.",
+    "Terisi otomatis sesuai jadwal pada Surat Tugas.":"Filled in automatically from the schedule in the assignment letter.",
+    "Tidak tercantum pada jadwal":"Not listed in the schedule","Pilih tanggal dahulu":"Choose a date first","Gagal memuat lokasi.":"Failed to load locations.",
+    "Nama Anda tidak tercantum pada Surat Tugas tanggal ini":"Your name is not listed in the assignment letter for this date","Tidak ada Surat Tugas pada tanggal ini":"No assignment letter for this date",
+    "Jadwal Anda hari ini bukan Shift Pagi/Malam":"Your schedule today is not a Morning/Night shift",
+    "Laporan piket hanya dapat disimpan pada Shift Pagi (P) atau Shift Malam (M). Tombol Simpan terkunci untuk jadwal Istirahat (I) dan Masuk Kantor (MK).":"Piket reports can only be saved on the Morning (P) or Night (M) shift. The Save button is locked for Rest (I) and Office Duty (MK) schedules.",
+    "Lokasi tugas belum tersedia. Pastikan nama Anda tercantum pada Surat Tugas untuk tanggal ini.":"Duty location is not available. Make sure your name is listed in the assignment letter for this date.",
+    "Pilih tanggal.":"Choose a date.","Pilih tanggal dahulu.":"Choose a date first.","Pilih tanggal laporan dahulu.":"Choose the report date first.",
+    "Isi waktu mulai dan waktu selesai.":"Enter the start time and end time.","Isi uraian kegiatan dahulu.":"Enter the activity description first.","Isi minimal satu uraian kegiatan.":"Enter at least one activity.",
+    "Isi Tanggal Mulai dan Tanggal Selesai.":"Enter the Start Date and End Date.","Tambahkan minimal 1 foto dokumentasi.":"Add at least 1 documentation photo.",
+    "Tanggal tidak boleh melebihi hari ini.":"The date cannot be later than today.","Tanggal Mulai tidak boleh melebihi hari ini.":"The Start Date cannot be later than today.",
+    "Tanggal Selesai tidak boleh sebelum Tanggal Mulai.":"The End Date cannot be before the Start Date.","Tanggal Selesai paling lama satu hari setelah Tanggal Mulai.":"The End Date can be at most one day after the Start Date.",
+    "Waktu mulai dan waktu selesai tidak boleh sama.":"Start time and end time cannot be the same.","Waktu selesai harus setelah waktu mulai.":"The end time must be after the start time.",
+    "Pilih kecamatan":"Choose district","Pilih kecamatan.":"Choose a district.","Pilih kelurahan":"Choose village","Pilih kelurahan.":"Choose a village.","Pilih Kecamatan.":"Choose a district.","Pilih Kelurahan.":"Choose a village.",
+    "Isi RT/RW.":"Enter the RT/RW.","Format RT/RW tidak valid. Contoh: 001/002.":"Invalid RT/RW format. Example: 001/002.","Belum ada data wilayah":"No region data yet",
+    "Data wilayah belum diisi. Hubungi admin.":"Region data has not been filled in. Contact the admin.","Gagal memuat data wilayah.":"Failed to load region data.",
+    "Gagal menyimpan.":"Failed to save.","Gagal membuat PDF:":"Failed to create PDF:","Gagal memuat daftar.":"Failed to load the list.","Gagal memuat rincian.":"Failed to load details.","Gagal menghapus.":"Failed to delete.","Gagal membaca PDF:":"Failed to read PDF:",
+    "Foto terlalu besar, coba foto lain.":"The photo is too large, try another one.","Respons server tidak valid.":"Invalid server response.",
+    "Pustaka PDF gagal dimuat. Periksa koneksi internet lalu coba lagi.":"The PDF library failed to load. Check your internet connection and try again.","Pustaka PDF tidak lengkap.":"The PDF library is incomplete.",
+    "Pustaka pembaca PDF gagal dimuat. Periksa koneksi internet lalu coba lagi.":"The PDF reader library failed to load. Check your internet connection and try again.",
+    // Personel
+    "Nama":"Name","Nama Lengkap":"Full Name","Jabatan":"Position","Nomor Handphone":"Mobile Number","E-mail":"E-mail","Email":"Email","NIP":"NIP","Foto Pas":"ID Photo","Foto pas":"ID photo","Tanda Tangan":"Signature",
+    "Unggah PNG":"Upload PNG","Pilih Foto":"Choose Photo","Rasio 3:4. Gambar dipotong dan dikecilkan otomatis. Disimpan ke Google Drive.":"3:4 ratio. The image is cropped and resized automatically. Saved to Google Drive.",
+    "Dibaca otomatis dari data login. Hanya Admin yang dapat mengubahnya.":"Read automatically from the login data. Only the Admin can change it.","Anda login sebagai Admin, nama dapat diubah.":"You are logged in as Admin, the name can be changed.",
+    "E-mail ini juga dipakai untuk masuk dan reset kata sandi.":"This e-mail is also used for sign-in and password reset.",
+    "Nama lengkap tidak boleh kosong.":"Full name cannot be empty.","Format e-mail tidak valid.":"Invalid e-mail format.","Data berhasil disimpan.":"Data saved successfully.",
+    "Tanda tangan wajib berformat PNG dengan latar belakang transparan.":"The signature must be a PNG with a transparent background.","Tanda tangan terlalu besar, gambar ulang dengan lebih sederhana.":"The signature is too large, redraw it more simply.",
+    "Nomor handphone tidak valid (contoh: 081234567890).":"Invalid mobile number (example: 081234567890).","NIP hanya boleh berisi angka (maksimal 18 digit).":"NIP may only contain digits (maximum 18).","18 digit angka":"18 digits",
+    // Surat tugas
+    "Unggah Surat Tugas":"Upload Assignment Letter","Tarik berkas PDF ke sini atau klik untuk memilih":"Drag a PDF here or click to choose","Pilih berkas PDF surat tugas":"Choose the assignment letter PDF file",
+    "Aplikasi akan membaca nomor surat dan pembagian tugas pada lampiran. Maksimal 8 MB.":"The app will read the letter number and duty roster from the attachment. Maximum 8 MB.",
+    "Ukuran berkas maksimal 8 MB.":"Maximum file size is 8 MB.","Berkas harus berformat PDF.":"The file must be a PDF.","Berkas tidak dapat dibaca.":"The file cannot be read.","Membaca PDF…":"Reading PDF…",
+    "Hasil Pembacaan":"Reading Result","PDF terbaca. Periksa hasilnya, lalu klik SIMPAN.":"PDF read. Check the result, then click SAVE.","Timpa surat lama":"Overwrite old letter",
+    "Surat Tugas Tersimpan":"Saved Assignment Letters","Belum ada surat tugas tersimpan.":"No saved assignment letters yet.","Rincian Surat Tugas":"Assignment Letter Details","Surat tidak ditemukan.":"Letter not found.","Surat tugas dihapus.":"Assignment letter deleted.",
+    "NOMOR SURAT":"LETTER NUMBER","TANGGAL SURAT":"LETTER DATE","PERIODE TUGAS":"DUTY PERIOD","LAMPIRAN / PERSONEL":"ATTACHMENTS / PERSONNEL","Periode":"Period","Dasar:":"Basis:","Diunggah":"Uploaded","Aksi":"Action","Status":"Status",
+    "Nomor":"Number","No":"No","Lampiran":"Attachment","Regu":"Squad","Pelaksana":"Executor","Anggota":"Member","Petugas":"Officer","Total":"Total","Batal":"Cancel","Tutup":"Close","Lihat":"View","Lihat detail":"View details","Lihat detail laporan":"View report details",
+    "Klik lagi untuk menghapus":"Click again to delete","Pola dinas per tanggal":"Duty pattern by date","Nomor surat wajib diisi.":"The letter number is required.",
+    "SATPOL PP DAMKAR KABUPATEN LEMBATA":"LEMBATA REGENCY CIVIL SERVICE POLICE & FIRE DEPARTMENT","LAPORAN KEGIATAN":"ACTIVITY REPORT",
+    // Dashboard
+    "Total Laporan":"Total Reports","Menunggu Verifikasi":"Awaiting Verification","Laporan Selesai":"Completed Reports","Laporan Hari Ini":"Today's Reports","Stabil dari kemarin":"Stable since yesterday","dari bulan lalu":"from last month",
+    "Aktivitas Terbaru":"Recent Activity","Lihat Semua →":"View All →","Jenis Laporan":"Report Types","Diagram jenis laporan":"Report type chart","Grafik aktivitas laporan":"Report activity chart","Rentang waktu":"Time range",
+    "7 Hari":"7 Days","30 Hari":"30 Days","Bulanan":"Monthly","Tanggal & Waktu":"Date & Time","Selesai":"Done","Lainnya":"Others","Trantibum":"Public Order","Kamtibmas":"Community Security","Ketertiban":"Order",
+    "Halaman detail laporan akan tersedia setelah modul laporan selesai dibuat.":"The report detail page will be available once the report module is complete.",
+    // Hari & bulan singkat
+    "Sen":"Mon","Sel":"Tue","Rab":"Wed","Kam":"Thu","Jum":"Fri","Sab":"Sat","Min":"Sun","Mei":"May","Agu":"Aug","Okt":"Oct","Des":"Dec",
+    // Lain-lain / pesan server
+    "Simpan":"Save","Unduh":"Download","Ya":"Yes","Tidak":"No","Akun tidak ditemukan.":"Account not found.","Akun Anda belum memiliki alamat email.":"Your account does not have an email address yet.","Sesi berakhir. Silakan masuk lagi.":"Session expired. Please sign in again.",
+    "Isi uraian":"Fill in the description","Uraian kegiatan terlalu singkat (minimal 10 karakter).":"The activity description is too short (minimum 10 characters).","Uraian kegiatan terlalu panjang (maksimal 3000 karakter).":"The activity description is too long (maximum 3000 characters).",
+    "Uraian kegiatan minimal 10 karakter.":"The activity description must be at least 10 characters.","Uraian kegiatan maksimal 3000 karakter.":"The activity description must be at most 3000 characters.",
+    "Dokumentasi wajib diisi (minimal 1 foto).":"Documentation is required (at least 1 photo).","Foto tidak valid (JPEG/PNG) atau terlalu besar.":"Invalid photo (JPEG/PNG) or too large.",
+    "Tanggal tidak valid.":"Invalid date.","Pilih lokasi tugas.":"Choose the duty location.","Alamat lengkap minimal 5 karakter.":"The full address must be at least 5 characters.",
+    "Nama Anda tidak tercantum pada Surat Tugas yang berlaku pada tanggal ini.":"Your name is not listed in any assignment letter valid on this date.","Lokasi tersebut tidak sesuai penugasan Anda pada Surat Tugas tanggal ini.":"That location does not match your assignment in the assignment letter for this date.",
+    "Laporan piket ini sudah tersimpan sebelumnya.":"This piket report has already been saved.","Laporan sedang diproses server. Tunggu beberapa detik, lalu tekan Simpan lagi.":"The report is being processed by the server. Wait a few seconds, then press Save again.",
+    "Laporan Perda ini sudah tersimpan sebelumnya.":"This Perda report has already been saved.","Laporan PAM ini sudah tersimpan sebelumnya.":"This PAM report has already been saved.","Laporan Patroli ini sudah tersimpan sebelumnya.":"This Patrol report has already been saved.",
+    "Data wilayah belum diisi di database. Hubungi admin.":"Region data has not been filled in the database. Contact the admin.","E-mail sudah dipakai akun lain.":"This e-mail is already used by another account.","Nama lengkap tersebut sudah dipakai pengguna lain.":"That full name is already used by another user.",
+    "Berkas PDF kosong atau lebih dari 8 MB.":"The PDF file is empty or larger than 8 MB.","Berkas PDF tidak valid.":"Invalid PDF file.","Berkas bukan PDF yang valid.":"Not a valid PDF file.","Hanya pengunggah atau Admin yang boleh menghapus surat ini.":"Only the uploader or an Admin can delete this letter.",
+    "Jabatan terlalu panjang (maksimal 100 karakter).":"The position is too long (maximum 100 characters).","Nama terlalu panjang (maksimal 100 karakter).":"The name is too long (maximum 100 characters).",
+    "A server error occurred.":"A server error occurred."
+  };
+  var I18N_HR={"Senin":"Monday","Selasa":"Tuesday","Rabu":"Wednesday","Kamis":"Thursday","Jumat":"Friday","Sabtu":"Saturday","Minggu":"Sunday"};
+  var I18N_BL={"Januari":"January","Februari":"February","Maret":"March","April":"April","Mei":"May","Juni":"June","Juli":"July","Agustus":"August","September":"September","Oktober":"October","November":"November","Desember":"December"};
+  var I18N_RX=[
+    [/^Selamat datang, (.+)\. Data di bawah hanya contoh\.$/,"Welcome, $1. The data below is sample data only."],
+    [/^Halaman (.+) belum dibuat\.$/,"The $1 page has not been built yet."],
+    [/^Isi tanggal, lokasi, uraian kegiatan, dan dokumentasi laporan (.+)\.$/,"Enter the date, location, activity description, and documentation for the $1 report."],
+    [/^Anda tercantum pada (\d+) lokasi pada tanggal ini\. Yang ditampilkan: (.+)\.$/,"You are listed at $1 locations on this date. Shown: $2."],
+    [/^Kirim email pengingat setiap hari pukul ([\d.]+)( \(kecuali Minggu\))? bila Anda belum mengirim laporan hari itu \(Perda, PAM, Patroli, atau Piket\)\.( Akun Anda belum memiliki email\.)?$/,function(m,j,s,e){return "Send a reminder email every day at "+j+(s?" (except Sunday)":"")+" if you have not submitted a report that day (Perda, PAM, Patrol, or Piket)."+(e?" Your account does not have an email yet.":"");}],
+    [/^LAPORAN PIKET( (.+))?$/,function(m,a,b){return "PIKET REPORT"+(b?" "+(I18N_BL[b.charAt(0)+b.slice(1).toLowerCase()]||b).toUpperCase():"");}],
+    [/^Versi (.+?) · (.+)$/,function(m,a,b){return "Version "+a+" · "+b.replace(/\b(Januari|Februari|Maret|Juni|Juli|Agustus|Oktober|Desember)\b/,function(w){return I18N_BL[w];});}],
+    [/^Laporan piket tersimpan \((.*)\)\.$/,function(m,x){return "Piket report saved ("+x.replace(/(\d+) jam/,"$1 h").replace(/(\d+) menit/,"$1 min").replace(/(\d+) foto/,"$1 photo(s)")+").";}],
+    [/^Laporan (Perda|PAM|Patroli) tersimpan \((\d+) foto\)\.$/,function(m,n,f){return (n==="Patroli"?"Patrol":n)+" report saved ("+f+" photo(s)).";}],
+    [/^Foto (\d+) tidak valid \(JPEG\/PNG\) atau terlalu besar\.$/,"Photo $1 is invalid (JPEG/PNG) or too large."],
+    [/^Dokumentasi maksimal (\d+) foto\.$/,"Documentation is limited to $1 photos."],
+    [/^Maksimal (\d+) foto\.$/,"Maximum $1 photos."],
+    [/^Surat tugas (.+) disimpan \((\d+) personel, (\d+) lampiran\)\.$/,"Assignment letter $1 saved ($2 personnel, $3 attachments)."],
+    [/^Surat dengan nomor (.+) sudah tersimpan\.$/,"A letter with number $1 has already been saved."],
+    [/^Surat ini diunggah oleh (.+)\. Hanya pengunggah atau Admin yang boleh menimpanya\.$/,"This letter was uploaded by $1. Only the uploader or an Admin can overwrite it."],
+    [/^Berkas "(.+)" bukan gambar yang valid \(maksimal 12 MB\)\.$/,"The file \"$1\" is not a valid image (maximum 12 MB)."],
+    [/^Foto "(.+)" terlalu besar\.$/,"The photo \"$1\" is too large."],
+    [/^Kegiatan (\d+)$/,"Activity $1"],[/^Hapus kegiatan (\d+)$/,"Delete activity $1"],[/^Tambah kegiatan setelah nomor (\d+)$/,"Add an activity after number $1"],
+    [/^Terjadi kesalahan pada server: (.*)$/,"A server error occurred: $1"],
+    [/^Server belum diperbarui: fungsi (.+) tidak ditemukan\..*$/,"The server has not been updated: function $1 was not found."],
+    [/^Jadwal Anda hari ini: (.+?) \((\w+)\)$/,function(m,a,b){return "Your schedule today: "+(I18N_EN[a]||a)+" ("+b+")";}]
+  ];
+  var i18nT=new WeakMap(),i18nA=new WeakMap(),I18N_AT=['placeholder','aria-label','title','alt'];
+  function i18nTr(s){
+    var m=/^(\s*)([\s\S]*?)(\s*)$/.exec(s),core=m[2],r,i,x;
+    if(!core)return s;
+    r=Object.prototype.hasOwnProperty.call(I18N_EN,core)?I18N_EN[core]:undefined;
+    if(r===undefined){for(i=0;i<I18N_RX.length;i++){x=I18N_RX[i];if(x[0].test(core)){r=core.replace(x[0],x[1]);break;}}}
+    if(r===undefined&&/\d/.test(core)&&/\b(Senin|Selasa|Rabu|Kamis|Jumat|Sabtu|Minggu|Januari|Februari|Maret|Juni|Juli|Agustus|Oktober|Desember)\b/.test(core)){ // tanggal panjang: "Senin, 7 Desember 2026"
+      r=core.replace(/\b(Senin|Selasa|Rabu|Kamis|Jumat|Sabtu|Minggu)\b/g,function(w){return I18N_HR[w];}).replace(/\b(Januari|Februari|Maret|Juni|Juli|Agustus|Oktober|Desember)\b/g,function(w){return I18N_BL[w];});
+    }
+    if(r===undefined&&/^\d{1,2} (Mei|Agu|Okt|Des)\b/.test(core))r=core.replace(/\b(Mei|Agu|Okt|Des)\b/,function(w){return I18N_EN[w];});
+    return r===undefined?s:m[1]+r+m[3];
+  }
+  function i18nText(n){
+    var rec=i18nT.get(n),v=n.nodeValue,t;
+    if(rec){
+      if(v===rec.t){if(PREF.lang!=='en'){n.nodeValue=rec.o;i18nT.delete(n);}return;}
+      i18nT.delete(n); // teks diganti oleh aplikasi: anggap teks baru berbahasa Indonesia
+    }
+    if(PREF.lang!=='en')return;
+    t=i18nTr(v);if(t!==v){i18nT.set(n,{o:v,t:t});n.nodeValue=t;}
+  }
+  function i18nAttr(el,a){
+    var v=el.getAttribute(a),all,rec,t;if(v===null)return;
+    all=i18nA.get(el)||{};rec=all[a];
+    if(rec){
+      if(v===rec.t){if(PREF.lang!=='en'){el.setAttribute(a,rec.o);delete all[a];}return;}
+      delete all[a];
+    }
+    if(PREF.lang!=='en')return;
+    t=i18nTr(v);if(t!==v){all[a]={o:v,t:t};i18nA.set(el,all);el.setAttribute(a,t);}
+  }
+  function i18nEl(el){var i;for(i=0;i<I18N_AT.length;i++)if(el.hasAttribute(I18N_AT[i]))i18nAttr(el,I18N_AT[i]);}
+  function i18nWalk(root){
+    if(!root)return;
+    if(root.nodeType===3){if(root.parentNode&&/^(TEXTAREA|SCRIPT|STYLE)$/.test(root.parentNode.nodeName))return;i18nText(root);return;}
+    if(root.nodeType!==1||/^(TEXTAREA|SCRIPT|STYLE)$/.test(root.nodeName))return;
+    i18nEl(root);
+    var w=document.createTreeWalker(root,5),n;
+    while((n=w.nextNode())){
+      if(n.nodeType===3){if(!/^(TEXTAREA|SCRIPT|STYLE)$/.test(n.parentNode.nodeName))i18nText(n);}
+      else i18nEl(n);
+    }
+  }
+  function i18nSync(){document.documentElement.lang=PREF.lang;i18nWalk($('app'));}
+  (function(){
+    var app=$('app');if(!app||!window.MutationObserver)return;
+    new MutationObserver(function(ms){
+      if(PREF.lang!=='en')return;
+      ms.forEach(function(m){
+        if(m.type==='characterData'){if(!/^(TEXTAREA|SCRIPT|STYLE)$/.test((m.target.parentNode||{}).nodeName||''))i18nText(m.target);}
+        else if(m.type==='attributes')i18nAttr(m.target,m.attributeName);
+        else for(var i=0;i<m.addedNodes.length;i++)i18nWalk(m.addedNodes[i]);
+      });
+    }).observe(app,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:I18N_AT});
+  })();
+  function setGuide(){
+    var en=PREF.lang==='en';
+    return en
+    ?'<li>Complete the <b>Personnel</b> menu: ID photo, signature, NIP, and position.</li>'
+    +'<li>Upload a PDF in the <b>Assignment Letter</b> menu. The location in Piket Reports is filled in automatically from the assignment letter that lists your name on the report date.</li>'
+    +'<li>Fill in reports in <b>Piket Report</b>, <b>Perda</b>, <b>PAM</b>, or <b>Patrol</b>: choose a date, location (District \u2192 Village \u2192 RT/RW \u2192 address), write the activity description, then add photos (maximum 5). Piket reports can only be saved on the Morning (P) or Night (M) shift; the Save button is locked on Rest (I) or Office Duty (MK) schedules.</li>'
+    +'<li>On a weak signal, choose <b>Data Saver</b> photo quality and do not close the page while a report is being saved.</li>'
+    +'<li>Turn on <b>Daily Report Reminder</b> to be reminded by email if you have not reported yet.</li>'
+    +'<li>If your phone is lost, use <b>Sign Out of All Devices</b>, then change your password. Never share your password.</li>'
+    :'<li>Lengkapi menu <b>Personel</b>: foto pas, tanda tangan, NIP, dan jabatan.</li>'
+    +'<li>Unggah PDF di menu <b>Surat Tugas</b>. Lokasi pada Laporan Piket terisi otomatis dari surat tugas yang mencantumkan nama Anda pada tanggal laporan.</li>'
+    +'<li>Isi laporan di menu <b>Laporan Piket</b>, <b>Perda</b>, <b>PAM</b>, atau <b>Patroli</b>: pilih tanggal, lokasi (Kecamatan \u2192 Kelurahan \u2192 RT/RW \u2192 alamat), tulis uraian kegiatan, lalu tambahkan foto (maksimal 5). Laporan Piket hanya dapat disimpan pada Shift Pagi (P) atau Shift Malam (M); tombol Simpan terkunci pada jadwal Istirahat (I) atau Masuk Kantor (MK).</li>'
+    +'<li>Di sinyal lemah, pilih kualitas foto <b>Hemat Data</b> dan jangan menutup halaman saat laporan sedang disimpan.</li>'
+    +'<li>Aktifkan <b>Pengingat Laporan Harian</b> agar diingatkan lewat email bila belum lapor.</li>'
+    +'<li>Jika ponsel hilang, gunakan <b>Keluar dari Semua Perangkat</b>, lalu ganti password. Jangan membagikan password Anda.</li>';
+  }
+
+  // ===== ANIMASI KELUAR: halaman aplikasi runtuh seperti gedung, halaman login sudah ada di belakangnya =====
+  function rubuhBuild(){
+    var app=$('app'),vw=window.innerWidth,vh=window.innerHeight,srcs=[],pg=$('pg');
+    if(!app||!pg||!document.body.classList.contains('in-app'))return null;
+    function add(el,sb){
+      if(!el)return;var r=el.getBoundingClientRect();
+      if(r.width<8||r.height<8||r.bottom<=0||r.top>=vh||r.right<=0||r.left>=vw)return;
+      var x0=Math.max(0,r.left),y0=Math.max(0,r.top),x1=Math.min(vw,r.right),y1=Math.min(vh,r.bottom);
+      srcs.push({el:el,r:r,sb:sb,vx:x0,vy:y0,vw:x1-x0,vh:y1-y0,c:Math.max(1,Math.min(4,Math.round((x1-x0)/180))),w:Math.max(1,Math.min(3,Math.round((y1-y0)/140)))});
+    }
+    add($('sb'),true);add(app.querySelector('.top'),false);
+    [].slice.call(pg.querySelectorAll('.gl,.dtab')).filter(function(e){var p=e.parentNode;return !(p&&p.closest&&p.closest('.gl,.dtab'));}).forEach(function(e){add(e,false);});
+    if(srcs.length<3)[].slice.call(pg.children).forEach(function(e){add(e,false);});
+    if(!srcs.length)return null;
+    var tot=function(){return srcs.reduce(function(a,s){return a+s.c*s.w;},0);};
+    while(tot()>54){srcs.forEach(function(s){if(s.c>1)s.c--;if(s.w>1&&tot()>54)s.w--;});if(srcs.every(function(s){return s.c===1&&s.w===1;}))break;}
+    var z=document.documentElement.getAttribute('data-font')==='besar'?1.15:document.documentElement.getAttribute('data-font')==='sangat'?1.3:1;
+    var ov=document.createElement('div');ov.id='rubuh';ov.className='in-app';ov.setAttribute('aria-hidden','true');
+    var rnd=Math.random;
+    srcs.forEach(function(s){
+      var zz=s.sb?1:z,cw=s.vw/s.c,ch=s.vh/s.w,i,j;
+      for(i=0;i<s.w;i++)for(j=0;j<s.c;j++){
+        var x=s.vx+j*cw,y=s.vy+i*ch,cx=x+cw/2,cy=y+ch/2;
+        var wr=document.createElement('div');wr.className='rb';
+        wr.style.cssText='left:'+x+'px;top:'+y+'px;width:'+cw+'px;height:'+ch+'px;'
+          +'--sx:'+((rnd()-.5)*8).toFixed(1)+'px;--sy:'+(rnd()*5).toFixed(1)+'px;--r0:'+((rnd()-.5)*3).toFixed(2)+'deg;'
+          +'--dx:'+(((rnd()-.5)*vw*.1)+(cx-vw/2)*.16).toFixed(0)+'px;--dy:'+Math.max(0,vh-(y+ch)-rnd()*22).toFixed(0)+'px;'
+          +'--r1:'+((rnd()-.5)*64).toFixed(1)+'deg;--bn:'+(10+rnd()*18).toFixed(0)+'px;'
+          +'--dl:'+(.28+(1-cy/vh)*.34+rnd()*.22).toFixed(2)+'s;--dur:'+(1+rnd()*.3).toFixed(2)+'s';
+        var hd=document.createElement('div');hd.className='rb-h';
+        hd.style.cssText='left:'+(s.r.left-x)+'px;top:'+(s.r.top-y)+'px;width:'+s.r.width+'px;height:'+s.r.height+'px';
+        var cl=s.el.cloneNode(true),o=s.el.querySelectorAll('input,textarea,select'),c=cl.querySelectorAll('input,textarea,select'),k;
+        if(cl.removeAttribute)cl.removeAttribute('id');
+        [].slice.call(cl.querySelectorAll('[id]')).forEach(function(e){e.removeAttribute('id');});
+        for(k=0;k<o.length&&k<c.length;k++){try{if(o[k].type!=='file')c[k].value=o[k].value;}catch(e){}}
+        cl.style.cssText=(s.sb?'position:absolute;left:0;top:0;':'position:relative;top:0;margin:0;display:block;box-sizing:border-box;')
+          +'width:'+(s.r.width/zz)+'px;height:'+(s.r.height/zz)+'px;'+(zz!==1?'zoom:'+zz+';':'');
+        hd.appendChild(cl);wr.appendChild(hd);ov.appendChild(wr);
+      }
+    });
+    for(var d=0;d<16;d++){ // awan debu di dasar layar
+      var du=document.createElement('i'),sz=110+rnd()*130;
+      du.className='rb-d';du.style.cssText='left:'+(rnd()*100).toFixed(1)+'%;width:'+sz.toFixed(0)+'px;height:'+sz.toFixed(0)+'px;animation-delay:'+(.5+rnd()*.9).toFixed(2)+'s';
+      ov.appendChild(du);
+    }
+    document.body.appendChild(ov);
+    return ov;
+  }
+  function rubuhRun(ov){
+    ov.classList.add('shake');
+    setTimeout(function(){ov.classList.add('fade');},2000);
+    setTimeout(function(){if(ov.parentNode)ov.parentNode.removeChild(ov);},2450);
+  }
+
   function render(id){
     cur=id;
     nav.querySelectorAll('.it').forEach(function(b){b.classList.toggle('on',b.dataset.id===id);if(b.dataset.id===id)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
@@ -2064,14 +2359,16 @@ html.plain-font body.in-app h1,html.plain-font body.in-app h2,html.plain-font bo
     if(id==='dash'){$('pg').innerHTML=dashHTML();dashInit();return;}
     $('pg').innerHTML='<div class="gl"><p class="note" style="margin:0">Halaman '+T[id]+' belum dibuat.</p></div>';
   }
-  function logout(){
+  function logout(fx){
+    var rb=fx===true&&!noFx()?rubuhBuild():null; // salin tampilan aplikasi SEBELUM disembunyikan
     if(SESSION){call('apiLogout',[SESSION],function(){});SESSION=null;}WIL=null;clearSess();
     document.body.classList.remove('in-app');setOpen(false);
     var f=$('formIn');f.reset();msg(f,'You have been signed out.','ok');go('in');
+    if(rb)rubuhRun(rb);
   }
   nav.addEventListener('click',function(e){
     var b=e.target.closest('.it');if(!b)return;
-    if(b.dataset.id==='out'){logout();return;}
+    if(b.dataset.id==='out'){logout(true);return;}
     render(b.dataset.id);
     if(window.innerWidth<=720)setOpen(false);
   });
