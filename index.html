@@ -121,7 +121,8 @@ h1,h2{margin:0}
 .main{max-width:980px;margin:0 auto}
 .top{min-height:56px;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
 .lp-title{margin:0 0 14px;text-align:center;text-transform:uppercase;letter-spacing:.06em;font-size:22px;line-height:1.3}
-.role-b{display:inline-flex;align-items:center;gap:8px;margin-left:auto;padding:6px 14px;border:1px solid var(--gold);border-radius:999px;font-size:13px;letter-spacing:.06em;color:var(--muted);white-space:nowrap}
+.role-b{display:inline-flex;align-items:center;gap:8px;margin-left:auto;padding:6px 14px;border:1px solid var(--gold);border-radius:999px;font-size:13px;letter-spacing:.06em;color:var(--muted);max-width:min(100%,520px);text-align:left}
+.role-b b{min-width:0;overflow-wrap:anywhere}
 .role-b[hidden]{display:none}
 .role-b b{color:var(--gold);font-weight:700}
 .role-b.adm{background:rgba(247,187,7,.14)}
@@ -2487,7 +2488,8 @@ body.menu-open{overscroll-behavior:none}
     var tok=SESSION;
     call('apiCekSesi',[tok],function(r){
       if(tok!==SESSION||!r||!r.ok||!r.role)return; // sesi sudah berganti / server lama belum mengirim role
-      b.innerHTML='<span>ROLE</span><b>'+esc(String(r.role).toUpperCase())+'</b>';
+      var rl=r.roleLabel||(r.role==='user'?'anggota':r.role); // roleLabel dari server: ANGGOTA memuat jabatan + lokasi pada Surat Tugas
+      b.innerHTML='<span>ROLE</span><b>'+esc(String(rl).toUpperCase())+'</b>';
       if(r.role==='admin')b.className='role-b adm';
       b.hidden=false;
     });
