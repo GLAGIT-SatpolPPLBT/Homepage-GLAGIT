@@ -205,6 +205,12 @@ table{font-size:16px}th{color:var(--gold)}th,td{border-bottom:1px solid rgba(240
 .it:hover{background:rgba(240,184,35,.16)}
 .it.on{background:linear-gradient(90deg,rgba(240,184,35,.4),rgba(240,184,35,.06));box-shadow:inset 0 0 0 1px rgba(240,184,35,.4),0 0 18px rgba(240,184,35,.22);color:#fff3cc}
 .it.on::before{background:var(--gold2);box-shadow:0 0 8px var(--gold2)}
+.it .chev{margin-left:auto;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .25s;flex:none;opacity:.8}
+.it.has-sub[aria-expanded="true"] .chev{transform:rotate(-135deg)}
+.sub{margin:0 0 6px 26px;padding-left:8px;border-left:1px solid rgba(240,184,35,.35)}
+.sub[hidden]{display:none}
+.it.child{font-size:15px;padding:9px 12px}
+.it.child svg{width:17px;height:17px}
 @media (max-width:720px){.brand img{width:84px}}
 
 /* ===== Penyesuaian: teks Praja Wibawa di tengah layar + kotak login transparan ===== */
@@ -687,7 +693,8 @@ body.menu-open{overscroll-behavior:none}
   var HAS_GS=!!(IN_GAS||API_URL);
   var MAIL_RE=/^[^@\s]+@[^@\s]+\.[^@\s]+$/;
   var SK='glagit_sess',TTL=6*3600*1000-60000;
-  function saveSess(t,n){try{localStorage.setItem(SK,JSON.stringify({t:t,n:n,e:Date.now()+TTL}));}catch(x){}}
+  function saveSess(t,n,r){try{localStorage.setItem(SK,JSON.stringify({t:t,n:n,r:r||'anggota',e:Date.now()+TTL}));}catch(x){}}
+  function saveRole(r){try{var o=JSON.parse(localStorage.getItem(SK)||'null');if(o){o.r=r;localStorage.setItem(SK,JSON.stringify(o));}}catch(x){}} // hanya petunjuk tampilan; hak akses dijaga server
   // Preferensi tampilan (tersimpan di browser): tema gelap/terang dan animasi nyala/mati
   var PREF_K='glagit_pref',PREF={};
   try{PREF=JSON.parse(localStorage.getItem(PREF_K)||'{}')||{};}catch(x){PREF={};}
@@ -794,7 +801,7 @@ body.menu-open{overscroll-behavior:none}
     call('apiLogin',[u,p],function(r){
       busy(f,false);
       if(!r.ok){msg(f,r.message,'err');f.password.value='';return;}
-      SESSION=r.token;saveSess(r.token,r.nama);f.reset();msg(f,'','');enterFx(r.nama,r.username||u);prepFolder(r.token,3000);
+      SESSION=r.token;ROLE=r.role||'anggota';saveSess(r.token,r.nama,ROLE);f.reset();msg(f,'','');enterFx(r.nama,r.username||u);prepFolder(r.token,3000);
     });
   });
   document.getElementById('formUp').addEventListener('submit',function(e){
@@ -808,7 +815,7 @@ body.menu-open{overscroll-behavior:none}
     call('apiRegister',[nama,u,em,p],function(r){
       busy(f,false);
       if(!r.ok){msg(f,r.message,'err');return;}
-      if(r.token){SESSION=r.token;saveSess(r.token,r.nama||nama);f.reset();msg(f,'','');enterFx(r.nama||nama,r.username||u);prepFolder(r.token,400);return;}
+      if(r.token){SESSION=r.token;ROLE=r.role||'anggota';saveSess(r.token,r.nama||nama,ROLE);f.reset();msg(f,'','');enterFx(r.nama||nama,r.username||u);prepFolder(r.token,400);return;}
       f.reset();msg(f,'','');go('in');msg(document.getElementById('formIn'),r.message+' Please sign in.','ok');
     });
   });
@@ -851,14 +858,36 @@ body.menu-open{overscroll-behavior:none}
   var $=function(i){return document.getElementById(i);};
   var sb=$('sb'),tg=$('sbBtn'),nav=$('sbNav'),USER='Petugas',cur='dash';
   $('sbLogo').src=document.querySelector('.brand img').src;
-  var I={personel:'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5M17 4.5a3.5 3.5 0 0 1 0 6.5M19 14.8c1.5.7 2.5 2.2 2.5 5.2',surat:'M6 3h9l4 4v14H6zM14 3v5h5M9 14l2 2 4-4',dash:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',pam:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',patroli:'M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',perda:'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6',piket:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',atur:'M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M6 14v6',out:'M10 4H5v16h5M15 8l5 4-5 4M20 12H9'};
-  var M=[['Utama',[['personel','Personel'],['dash','Dashboard'],['surat','Surat Tugas']]],['Laporan',[['pam','Laporan PAM'],['patroli','Laporan Patroli'],['perda','Laporan Perda'],['piket','Laporan Piket']]],['Akun',[['atur','Pengaturan'],['out','Keluar']]]];
-  var T={};var h='',n=0;
-  M.forEach(function(g,gi){
-    h+=(gi?'<div class="sep"></div>':'')+'<div class="grp">'+g[0]+'</div>';
-    g[1].forEach(function(m){T[m[0]]=m[1];h+='<button type="button" class="it" data-id="'+m[0]+'" style="--i:'+(n++)+'"><svg viewBox="0 0 24 24"><path d="'+I[m[0]]+'"/></svg>'+m[1]+'</button>';});
-  });
-  nav.innerHTML=h;
+  var I={personel:'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5M17 4.5a3.5 3.5 0 0 1 0 6.5M19 14.8c1.5.7 2.5 2.2 2.5 5.2',surat:'M6 3h9l4 4v14H6zM14 3v5h5M9 14l2 2 4-4',dash:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',pam:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',patroli:'M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',perda:'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6',piket:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',atur:'M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M6 14v6',out:'M10 4H5v16h5M15 8l5 4-5 4M20 12H9',tukar:'M7 7h11l-3-3M17 17H6l3 3',validasi:'M5 12l4 4 10-10',lapor:'M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6',absen:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4'};
+  var ICN={adm:'atur','adm-personel':'personel','adm-aplikasi':'atur',gsurat:'surat','st-upload':'surat','st-buat':'surat','st-edit':'surat','lap-kanit':'lapor'};
+  var ROLE='anggota',BUILT=''; // ROLE hanya mengatur tampilan menu; hak akses yang sebenarnya dijaga server
+  // Menu per role. Bentuk item: [id, label] atau [id, label, [anak...]] (anak = submenu yang bisa dibuka/ditutup).
+  var AKUN=['Akun',[['atur','Pengaturan'],['out','Keluar']]];
+  var LAPORAN=['Laporan',[['pam','Laporan PAM'],['patroli','Laporan Patroli'],['perda','Laporan Perda'],['piket','Laporan Piket']]];
+  var MENU={
+    admin:[['Utama',[['personel','Personel'],['g-adm','Administrasi',[['adm-personel','Kelola Data Personel'],['adm-aplikasi','Kelola Data Aplikasi']]],
+      ['g-surat','Surat Tugas',[['st-upload','Upload Surat Tugas'],['st-buat','Buat Surat Tugas'],['st-edit','Edit Surat Tugas']]]]],AKUN],
+    anggota:[['Utama',[['personel','Personel'],['dash','Dashboard'],['surat','Surat Tugas'],['absen','Absensi']]],LAPORAN,AKUN],
+    danru:[['Utama',[['personel','Personel'],['dash','Dashboard'],['surat','Surat Tugas'],['absen','Absensi'],['tukar','Tukar Shift']]],LAPORAN,AKUN],
+    kanit:[['Utama',[['personel','Personel'],['lap-kanit','Laporan'],['absen','Absensi']]],AKUN],
+    atasan:[['Utama',[['personel','Personel'],['dash','Dashboard'],['validasi','Validasi Laporan']]],AKUN]
+  };
+  var HOME={admin:'st-upload',anggota:'dash',danru:'dash',kanit:'absen',atasan:'dash'};
+  function menuKey(){return ({kasie:'atasan',kabid:'atasan',kasat:'atasan'})[ROLE]||(MENU[ROLE]?ROLE:'anggota');}
+  var T={};
+  function itemHTML(m,cls,nn){return '<button type="button" class="it'+cls+'" data-id="'+m[0]+'"'+(m[2]?' data-sub="'+m[0]+'" aria-expanded="false" aria-controls="sub-'+m[0]+'"':'')+' style="--i:'+nn+'"><svg viewBox="0 0 24 24"><path d="'+(I[m[0]]||I[ICN[m[0]]]||I.dash)+'"/></svg>'+m[1]+(m[2]?'<span class="chev" aria-hidden="true"></span>':'')+'</button>';}
+  function buildMenu(){
+    var key=menuKey(),h='',n=0;T={};
+    MENU[key].forEach(function(g,gi){
+      h+=(gi?'<div class="sep"></div>':'')+'<div class="grp">'+g[0]+'</div>';
+      g[1].forEach(function(m){
+        T[m[0]]=m[1];h+=itemHTML(m,m[2]?' has-sub':'',n++);
+        if(m[2]){h+='<div class="sub" id="sub-'+m[0]+'" hidden>';m[2].forEach(function(c){T[c[0]]=c[1];h+=itemHTML(c,' child',n++);});h+='</div>';}
+      });
+    });
+    nav.innerHTML=h;BUILT=key;
+  }
+  buildMenu();
   (function(){ // saat menu terbuka, gulir di luar daftar menu (atau daftar yang tidak bisa digulir) tidak boleh menggeser halaman belakang
     var nv=document.getElementById('sbNav'),box=document.getElementById('sb'),y0=0;
     function guard(e){
@@ -1474,6 +1503,7 @@ body.menu-open{overscroll-behavior:none}
     +'<input type="file" id="stIn" accept="application/pdf,.pdf" hidden><p class="msg" id="stMsg" role="status"></p></div>'
     +'<div id="stPrev"></div>'
     +'<div class="gl"><h2>Surat Tugas Tersimpan</h2><div id="stList"><p class="note" style="margin:0">Memuat\u2026</p></div></div></div>';
+  var ST_HTML_RO='<div class="st"><div class="gl"><h2>Surat Tugas</h2><div id="stList"><p class="note" style="margin:0">Memuat\u2026</p></div></div><div id="stPrev"></div></div>';
   function stApi(fn,args,done){
     if(HAS_GS){call(fn,args,done);return;}
     setTimeout(function(){done(fn==='apiDaftarSuratTugas'?{ok:true,data:[]}:{ok:true,message:'Disimpan (mode pratinjau, tidak ada server).'});},250);
@@ -1609,17 +1639,19 @@ body.menu-open{overscroll-behavior:none}
   }
   function stInit(){
     var drop=$('stDrop'),inp=$('stIn');
+    if(drop&&inp){ // halaman unggah (Admin). Halaman lihat-saja tidak punya kotak unggah.
     drop.addEventListener('click',function(){inp.click();});
     drop.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();inp.click();}});
     inp.addEventListener('change',function(e){var f=e.target.files[0];e.target.value='';stProses(f);});
     ['dragenter','dragover'].forEach(function(t){drop.addEventListener(t,function(e){e.preventDefault();drop.classList.add('on');});});
     ['dragleave','drop'].forEach(function(t){drop.addEventListener(t,function(e){e.preventDefault();drop.classList.remove('on');});});
     drop.addEventListener('drop',function(e){stProses(e.dataTransfer&&e.dataTransfer.files[0]);});
+    }
     $('stList').addEventListener('click',function(e){
       var b=e.target.closest('button');if(!b)return;
       var m=$('stMsg3');
       if(b.dataset.lihat){
-        msg($('stMsg').parentNode,'','');b.disabled=true;
+        if($('stMsg'))msg($('stMsg').parentNode,'','');b.disabled=true;
         stApi('apiDetailSuratTugas',[SESSION,b.dataset.lihat],function(r){
           b.disabled=false;
           if(!r||!r.ok){if(m)msg(m.parentNode,(r&&r.message)||'Gagal memuat rincian.','err');return;}
@@ -1632,7 +1664,7 @@ body.menu-open{overscroll-behavior:none}
         b.disabled=true;
         stApi('apiHapusSuratTugas',[SESSION,b.dataset.hapus],function(r){
           if(!r||!r.ok){b.disabled=false;if(m)msg(m.parentNode,(r&&r.message)||'Gagal menghapus.','err');return;}
-          $('stPrev').innerHTML='';msg($('stMsg').parentNode,r.message,'ok');stList();
+          $('stPrev').innerHTML='';if($('stMsg'))msg($('stMsg').parentNode,r.message,'ok');stList();
         });
       }
     });
@@ -2193,7 +2225,7 @@ body.menu-open{overscroll-behavior:none}
   var I18N_EN={
     "Utama":"Main","Akun":"Account","Laporan":"Reports","Personel":"Personnel","Dashboard":"Dashboard","Surat Tugas":"Assignment Letter",
     "Laporan PAM":"PAM Report","Laporan Patroli":"Patrol Report","Laporan Perda":"Perda Report","Laporan Piket":"Piket Report",
-    "Pengaturan":"Settings","Keluar":"Sign Out","Buka menu":"Open menu","Tutup menu":"Close menu","Menu utama":"Main menu","Role pengguna":"User role",
+    "Pengaturan":"Settings","Keluar":"Sign Out","Buka menu":"Open menu","Tutup menu":"Close menu","Menu utama":"Main menu","Administrasi":"Administration","Kelola Data Personel":"Manage Personnel Data","Kelola Data Aplikasi":"Manage App Data","Upload Surat Tugas":"Upload Assignment Letter","Buat Surat Tugas":"Create Assignment Letter","Edit Surat Tugas":"Edit Assignment Letter","Absensi":"Attendance","Tukar Shift":"Swap Shift","Validasi Laporan":"Report Validation","Daftar surat tugas (hanya lihat).":"Assignment letters (view only).","Role pengguna":"User role",
     "Data diri petugas.":"Officer personal data.",
     "Unggah PDF surat tugas untuk membaca nomor dan pembagian tugas.":"Upload the assignment letter PDF to read its number and duty roster.",
     "Isi laporan piket sesuai penugasan pada Surat Tugas.":"Fill in the piket report according to your assignment letter.",
@@ -2450,13 +2482,20 @@ body.menu-open{overscroll-behavior:none}
     setTimeout(function(){if(ov.parentNode)ov.parentNode.removeChild(ov);},2450);
   }
 
+  function sub(b,open){ // buka/tutup submenu
+    var box=$('sub-'+b.dataset.sub);if(!box)return;
+    box.hidden=!open;b.setAttribute('aria-expanded',open?'true':'false');
+  }
   function render(id){
+    if(!T[id])id=HOME[menuKey()]; // halaman di luar menu role ini tidak dibuka (server tetap menolak API-nya)
     cur=id;
     nav.querySelectorAll('.it').forEach(function(b){b.classList.toggle('on',b.dataset.id===id);if(b.dataset.id===id)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
+    var on=nav.querySelector('.it.child.on');if(on){var pr=on.closest('.sub'),pb=pr&&nav.querySelector('[data-sub="'+pr.id.slice(4)+'"]');if(pb)sub(pb,true);}
     $('pgT').textContent=T[id];
     $('pgS').textContent=id==='dash'?'Selamat datang, '+USER+'. Data di bawah hanya contoh.':'';
     if(id==='personel'){$('pgS').textContent='Data diri petugas.';$('pg').innerHTML=PF_HTML;pfInit();return;}
-    if(id==='surat'){$('pgS').textContent='Unggah PDF surat tugas untuk membaca nomor dan pembagian tugas.';$('pg').innerHTML=ST_HTML;stInit();return;}
+    if(id==='st-upload'){$('pgS').textContent='Unggah PDF surat tugas untuk membaca nomor dan pembagian tugas.';$('pg').innerHTML=ST_HTML;stInit();return;}
+    if(id==='surat'){$('pgS').textContent='Daftar surat tugas (hanya lihat).';$('pg').innerHTML=ST_HTML_RO;stInit();return;}
     if(id==='piket'){$('pgS').textContent='Isi laporan piket sesuai penugasan pada Surat Tugas.';$('pg').innerHTML=LP_HTML;lpInit();return;}
     if(id==='atur'){$('pgS').textContent='Atur tampilan aplikasi dan hubungi admin.';$('pg').innerHTML=setHTML();setInit();return;}
     if(LAP[id]){$('pgS').textContent='Isi tanggal, lokasi, uraian kegiatan, dan dokumentasi laporan '+LAP[id].nama+'.';$('pg').innerHTML=lapHTML(LAP[id]);lapInit(LAP[id]);return;}
@@ -2465,13 +2504,14 @@ body.menu-open{overscroll-behavior:none}
   }
   function logout(fx){
     var rb=fx===true&&!noFx()?rubuhBuild():null; // salin tampilan aplikasi SEBELUM disembunyikan
-    if(SESSION){call('apiLogout',[SESSION],function(){});SESSION=null;}WIL=null;clearSess();
+    if(SESSION){call('apiLogout',[SESSION],function(){});SESSION=null;}WIL=null;clearSess();ROLE='anggota';
     document.body.classList.remove('in-app');setOpen(false);
     var f=$('formIn');f.reset();msg(f,'You have been signed out.','ok');go('in');
     if(rb)rubuhRun(rb);
   }
   nav.addEventListener('click',function(e){
     var b=e.target.closest('.it');if(!b)return;
+    if(b.dataset.sub){sub(b,b.getAttribute('aria-expanded')!=='true');return;}
     if(b.dataset.id==='out'){logout(true);return;}
     render(b.dataset.id);
     if(window.innerWidth<=720)setOpen(false);
@@ -2479,21 +2519,37 @@ body.menu-open{overscroll-behavior:none}
   function enterApp(name){
     USER=name||'Petugas';
     document.body.classList.add('in-app');
-    render('dash');window.scrollTo(0,0);showRole();
+    if(BUILT!==menuKey())buildMenu();
+    render(HOME[menuKey()]);window.scrollTo(0,0);ROLE_T=Date.now();showRole();
   }
-  function showRole(){ // ROLE sesi yang sedang login, di pojok kanan atas
+  function showRole(quiet){ // ROLE sesi yang sedang login, di pojok kanan atas. quiet = penyegaran latar belakang (lencana tidak dikosongkan)
     var b=$('roleBadge');if(!b)return;
-    b.hidden=true;b.innerHTML='';b.className='role-b';
+    if(!quiet){b.hidden=true;b.innerHTML='';b.className='role-b';}
     if(!SESSION||!HAS_GS)return;
     var tok=SESSION;
     call('apiCekSesi',[tok],function(r){
       if(tok!==SESSION||!r||!r.ok||!r.role)return; // sesi sudah berganti / server lama belum mengirim role
-      var rl=r.roleLabel||(r.role==='user'?'anggota':r.role); // roleLabel dari server: ANGGOTA memuat jabatan + lokasi pada Surat Tugas
+      var rl=r.roleLabel||(r.role==='user'?'anggota':r.role); // roleLabel dari server: ANGGOTA/DANRU memuat jabatan + lokasi pada Surat Tugas
+      if(r.role!==ROLE){ // role di server berbeda dari yang tersimpan di browser (mis. pendaftar baru yang namanya sudah ada di Surat Tugas)
+        ROLE=r.role;saveRole(ROLE);
+        if(BUILT!==menuKey()){
+          buildMenu();
+          if(T[cur]){ // halaman yang sedang dibuka tetap boleh: jangan dirender ulang (isian formulir tidak hilang), cukup tandai menunya
+            var cb=nav.querySelector('[data-id="'+cur+'"]');
+            if(cb){cb.classList.add('on');cb.setAttribute('aria-current','page');var pr=cb.closest('.sub'),pb=pr&&nav.querySelector('[data-sub="'+pr.id.slice(4)+'"]');if(pb)sub(pb,true);}
+          }else render(HOME[menuKey()]);
+        }
+      }
       b.innerHTML='<span>ROLE</span><b>'+esc(String(rl).toUpperCase())+'</b>';
-      if(r.role==='admin')b.className='role-b adm';
+      b.className='role-b'+(r.role==='admin'?' adm':'');
       b.hidden=false;
     });
   }
+  // Penyegaran role di latar belakang: tiap 5 menit dan saat tab kembali dibuka (menu menyesuaikan Surat Tugas tanpa harus login ulang)
+  var ROLE_T=0;
+  function roleRefresh(){if(!SESSION||!HAS_GS||document.visibilityState==='hidden'||Date.now()-ROLE_T<60000)return;ROLE_T=Date.now();showRole(true);}
+  setInterval(roleRefresh,300000);
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')roleRefresh();});
 
   // ===== TRANSISI MASUK: debu emas layar penuh + sambutan + dashboard bertahap =====
   var dc=$('dust'),dx=dc.getContext('2d'),wl=$('wl'),wlText=$('wlText'),appEl=$('app');
@@ -2677,7 +2733,7 @@ body.menu-open{overscroll-behavior:none}
   // Refresh cepat: langsung tampilkan aplikasi dari sesi tersimpan, verifikasi ke server di latar belakang.
   var saved=HAS_GS?loadSess():null;
   if(saved){
-    SESSION=saved.t;enterApp(saved.n);
+    SESSION=saved.t;ROLE=saved.r||'anggota';enterApp(saved.n);
     call('apiCekSesi',[saved.t],function(r){
       if(r&&r.ok)return;
       SESSION=null;clearSess();logout();
