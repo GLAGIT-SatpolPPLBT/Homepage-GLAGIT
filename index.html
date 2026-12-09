@@ -305,8 +305,9 @@ html[data-font="besar"] .idc-wrap{--idz:1.15}html[data-font="sangat"] .idc-wrap{
 .idc-ph{display:none;position:absolute;left:29cqw;bottom:0;width:71cqw;height:74cqw;object-fit:contain;object-position:50% 100%;z-index:1;pointer-events:none}
 .idc.has-ph .idc-ph{display:block}
 /* Dengan foto: tulisan PRAJA WIBAWA tetap tajam (lapisan atas), tengkorak dibuat sedikit buram agar foto lebih menonjol */
-.idc-bgs{display:none;position:absolute;left:29cqw;width:71cqw;bottom:0;aspect-ratio:640/990;background:var(--poster) center/100% 100% no-repeat;-webkit-clip-path:inset(33% 0 0 0);clip-path:inset(33% 0 0 0);filter:blur(.8cqw) brightness(.9);transform:scale(1.03);transform-origin:50% 100%}
-.idc.has-ph .idc-bg{-webkit-clip-path:inset(0 0 66% 0);clip-path:inset(0 0 66% 0)}
+.idc-bgs{display:none;position:absolute;left:29cqw;width:71cqw;bottom:0;aspect-ratio:640/990;background:var(--poster) center/100% 100% no-repeat;-webkit-clip-path:polygon(30% 32%,89.7% 32%,89.7% 44%,100% 44%,100% 100%,0 100%,0 44%,30% 44%);clip-path:polygon(30% 33%,89.7% 33%,89.7% 44%,100% 44%,100% 100%,0 100%,0 44%,30% 44%);filter:blur(.8cqw) brightness(.9);transform:scale(1.03);transform-origin:50% 100%}
+/* area tajam = tulisan PRAJA WIBAWA utuh (termasuk ujung W kiri & A kanan); hanya tengkorak yang diburamkan */
+.idc.has-ph .idc-bg{-webkit-clip-path:polygon(0 0,100% 0,100% 44%,89.7% 44%,89.7% 33%,30% 33%,30% 44%,0 44%);clip-path:polygon(0 0,100% 0,100% 44%,89.7% 44%,89.7% 34%,30% 34%,30% 44%,0 44%)}
 .idc.has-ph .idc-bgs{display:block}
 .idc-x{position:absolute;left:34cqw;top:39cqw;display:flex;gap:3.5cqw;z-index:3}
 .idc-x svg{width:7.5cqw;height:7.5cqw}
