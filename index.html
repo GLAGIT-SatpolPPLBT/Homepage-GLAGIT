@@ -300,6 +300,9 @@ html[data-font="besar"] .idc-wrap{--idz:1.15}html[data-font="sangat"] .idc-wrap{
 .idc-zig{position:absolute;left:0;top:4.6cqw;width:7cqw;height:5cqw;color:var(--y);z-index:3}
 .idc-head{position:absolute;left:34cqw;right:2cqw;top:6cqw;color:var(--y);font-size:8.6cqw;line-height:1.05;z-index:3}
 .idc-w{color:#fff}
+/* Foto petugas (PNG transparan) tampil di depan poster; gambar tengkorak tetap ada di belakangnya */
+.idc-ph{display:none;position:absolute;left:29cqw;bottom:0;width:71cqw;height:74cqw;object-fit:contain;object-position:50% 100%;z-index:1;pointer-events:none}
+.idc.has-ph .idc-ph{display:block}
 .idc-x{position:absolute;left:34cqw;top:39cqw;display:flex;gap:3.5cqw;z-index:3}
 .idc-x svg{width:7.5cqw;height:7.5cqw}
 .idc-dots{position:absolute;left:26cqw;top:100cqw;width:17cqw;height:17cqw;border-radius:50%;background:var(--y);-webkit-mask:radial-gradient(circle,#000 28%,transparent 31%) 0 0/3.4cqw 3.4cqw;mask:radial-gradient(circle,#000 28%,transparent 31%) 0 0/3.4cqw 3.4cqw;opacity:.85;z-index:1}
@@ -919,7 +922,7 @@ body.menu-open{overscroll-behavior:none}
   // ===== MENU PERSONEL: data diri petugas =====
   // Foto & tanda tangan dikirim ke server sebagai data URL lalu disimpan sebagai berkas di Google Drive.
   var PF_MAX=1400000; // batas karakter data URL per gambar
-  var PF_HTML='<div class="idc-wrap" id="pfView"><div class="idc" id="pfCard"><div class="idc-bg" aria-hidden="true"></div><div class="idc-dots"></div><svg class="idc-zig" viewBox="0 0 70 50" fill="none" stroke="currentColor" stroke-width="6" aria-hidden="true"><path d="M0 12l12 -10 12 10 12 -10 12 10 12 -10M0 36l12 -10 12 10 12 -10 12 10 12 -10"/></svg><div class="idc-band" aria-hidden="true"><span id="pfBand"></span></div><div class="idc-head">SATUAN POLISI<br>PAMONG PRAJA<br><span class="idc-w">KABUPATEN LEMBATA</span></div><div class="idc-x" aria-hidden="true"><svg viewBox="0 0 10 10" stroke="#e8c52a" stroke-width="2.4"><path d="M1 1l8 8M9 1l-8 8"/></svg><svg viewBox="0 0 10 10" stroke="#e8c52a" stroke-width="2.4"><path d="M1 1l8 8M9 1l-8 8"/></svg><svg viewBox="0 0 10 10" stroke="#e8c52a" stroke-width="2.4"><path d="M1 1l8 8M9 1l-8 8"/></svg></div><div class="idc-id"><div class="idc-nm"><span id="pfCardNm"></span></div><div class="idc-nip" id="pfCardNip"></div></div></div>'
+  var PF_HTML='<div class="idc-wrap" id="pfView"><div class="idc" id="pfCard"><div class="idc-bg" aria-hidden="true"></div><div class="idc-dots"></div><img class="idc-ph" id="pfCardPh" alt="" decoding="async"><svg class="idc-zig" viewBox="0 0 70 50" fill="none" stroke="currentColor" stroke-width="6" aria-hidden="true"><path d="M0 12l12 -10 12 10 12 -10 12 10 12 -10M0 36l12 -10 12 10 12 -10 12 10 12 -10"/></svg><div class="idc-band" aria-hidden="true"><span id="pfBand"></span></div><div class="idc-head">SATUAN POLISI<br>PAMONG PRAJA<br><span class="idc-w">KABUPATEN LEMBATA</span></div><div class="idc-x" aria-hidden="true"><svg viewBox="0 0 10 10" stroke="#e8c52a" stroke-width="2.4"><path d="M1 1l8 8M9 1l-8 8"/></svg><svg viewBox="0 0 10 10" stroke="#e8c52a" stroke-width="2.4"><path d="M1 1l8 8M9 1l-8 8"/></svg><svg viewBox="0 0 10 10" stroke="#e8c52a" stroke-width="2.4"><path d="M1 1l8 8M9 1l-8 8"/></svg></div><div class="idc-id"><div class="idc-nm"><span id="pfCardNm"></span></div><div class="idc-nip" id="pfCardNip"></div></div></div>'
     +'<button type="button" class="btn" id="pfEdit" disabled>EDIT DATA</button><p class="pf-hint" id="pfVHint" hidden></p><p class="msg" role="status"></p></div>'
     +'<form class="gl pf" id="pfForm" hidden novalidate autocomplete="off">'
     +'<div class="pf-g"><div class="pf-lbl">Foto Pas</div><div class="pf-ph"><div class="pf-photobox"><img id="pfFoto" alt="Foto pas" hidden><span id="pfFotoPh">Belum ada foto</span></div>'
@@ -1014,6 +1017,9 @@ body.menu-open{overscroll-behavior:none}
       var nip=($('pfNip').value||'').replace(/\D/g,''),tf=$('pfCardNip');
       tf.textContent=nip?'NIP. '+(nip.length===18?nip.slice(0,8)+' '+nip.slice(8,14)+' '+nip.slice(14,15)+' '+nip.slice(15):nip):'NIP. belum diisi';tf.className='idc-nip'+(nip?'':' kosong');
       fit(tf,[5.4,5,4.6,4.2,3.8,3.5]);tf.classList.remove('wr');
+      var ph=$('pfCardPh'),cd=$('pfCard');
+      if(ph){if(v){if(ph.dataset.s!==v){ph.dataset.s=v;ph.src=v;}}else{ph.removeAttribute('src');ph.dataset.s='';}}
+      cd.classList.toggle('has-ph',!!v);
       pita();
       h.hidden=!(v&&!png);h.textContent=v&&!png?'Foto ini masih berlatar belakang. Tekan EDIT DATA, lalu unggah PNG dengan latar transparan.':'';
     }
