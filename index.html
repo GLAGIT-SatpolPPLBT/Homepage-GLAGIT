@@ -450,6 +450,7 @@ html[data-font="besar"] .idc-wrap{--idz:1.15}html[data-font="sangat"] .idc-wrap{
 .st-ib{background:transparent;border:1px solid rgba(240,184,35,.5);color:var(--gold2);border-radius:8px;padding:4px 12px;font:inherit;font-size:14px;cursor:pointer;margin-right:6px}
 .st-ib:hover{background:rgba(240,184,35,.14)}
 .st-ib.bad{border-color:rgba(255,154,138,.6);color:var(--err)}
+.st .seg{max-width:100%;margin:0 0 6px}.st .seg button{padding:6px 14px;font-size:15px}
 .st .msg{margin-top:10px}
 /* ===== MENU LAPORAN PIKET ===== */
 .lp{max-width:640px}
@@ -1570,8 +1571,12 @@ body.menu-open{overscroll-behavior:none}
   // ===== MENU SURAT TUGAS: unggah PDF -> baca nomor & pembagian tugas -> periksa -> simpan =====
   // PDF dibaca di browser (pustaka pdf.js dari cdnjs) memakai koordinat teks, lalu hasilnya dikirim ke server bersama berkas PDF.
   var PDFJS_V='3.11.174',PDFJS_BASE='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/'+PDFJS_V+'/';
-  var STU={pdfP:null,cur:null,busy:false};
-  var ST_HTML='<div class="st"><div class="gl"><h2>Unggah Surat Tugas</h2>'
+  var STU={pdfP:null,cur:null,busy:false,jenis:'umum'};
+  var ST_JNS=[['umum','Umum'],['pam','PAM'],['patroli','Patroli'],['perda','Perda']];
+  var ST_JNS_H={umum:'Surat tugas umum: piket dan penugasan harian lainnya.',pam:'Surat tugas khusus Pengamanan (PAM).',patroli:'Surat tugas khusus Patroli.',perda:'Surat tugas khusus Penegakan Perda.'};
+  var ST_HTML='<div class="st"><div class="gl"><h2 id="stH">Unggah Surat Tugas Umum</h2>'
+    +'<div class="seg" role="radiogroup" id="stJns" aria-label="Jenis surat tugas">'+ST_JNS.map(function(o,i){return '<button type="button" role="radio" aria-checked="'+(i===0)+'" data-v="'+o[0]+'" class="'+(i===0?'on':'')+'">'+o[1]+'</button>';}).join('')+'</div>'
+    +'<p class="st-m" id="stJnsH" style="margin:8px 0 14px">'+ST_JNS_H.umum+'</p>'
     +'<div class="st-drop" id="stDrop" tabindex="0" role="button" aria-label="Pilih berkas PDF surat tugas"><b>Tarik berkas PDF ke sini atau klik untuk memilih</b><span>Aplikasi akan membaca nomor surat dan pembagian tugas pada lampiran. Maksimal 8 MB.</span></div>'
     +'<input type="file" id="stIn" accept="application/pdf,.pdf" hidden><p class="msg" id="stMsg" role="status"></p></div>'
     +'<div id="stPrev"></div>'
@@ -1659,7 +1664,7 @@ body.menu-open{overscroll-behavior:none}
     d.nomor=($('stNo').value||'').trim();
     if(!d.nomor){msg(m.parentNode,'Nomor surat wajib diisi.','err');return;}
     STU.busy=true;btn.disabled=true;msg(m.parentNode,'Menyimpan\u2026','');
-    stApi('apiSimpanSuratTugas',[SESSION,d,c.b64,c.name,!!timpa],function(r){
+    stApi('apiSimpanSuratTugas',[SESSION,d,c.b64,c.name,!!timpa,c.jenis],function(r){
       STU.busy=false;btn.disabled=false;
       if(r&&r.duplikat){
         msg(m.parentNode,r.message,'err');
@@ -1684,7 +1689,7 @@ body.menu-open{overscroll-behavior:none}
         STU.busy=false;
         var hasil=stParse(pages);
         if(!hasil.lampiran.length){msg(m,'Tidak ada lampiran penugasan yang dapat dibaca. Pastikan ini PDF asli (bukan hasil scan/foto).','err');return;}
-        STU.cur={data:hasil,b64:stB64(buf),name:file.name};
+        STU.cur={data:hasil,b64:stB64(buf),name:file.name,jenis:STU.jenis};
         msg(m,'PDF terbaca. Periksa hasilnya, lalu klik SIMPAN.','ok');
         var P=$('stPrev');P.innerHTML=stPrevHTML(hasil,{baca:true,warn:hasil.peringatan});
         $('stSave').addEventListener('click',function(){stSimpan(false);});
@@ -1700,9 +1705,9 @@ body.menu-open{overscroll-behavior:none}
       if(!$('stList'))return;
       if(!r||!r.ok){box.innerHTML='<p class="note" style="margin:0">'+esc((r&&r.message)||'Gagal memuat daftar.')+'</p>';return;}
       if(!r.data.length){box.innerHTML='<p class="note" style="margin:0">Belum ada surat tugas tersimpan.</p>';return;}
-      var h='<div class="st-sc"><table class="st-t"><thead><tr><th>Nomor</th><th>Periode</th><th>Personel</th><th>Diunggah</th><th>Aksi</th></tr></thead><tbody>';
+      var h='<div class="st-sc"><table class="st-t"><thead><tr><th>Nomor</th><th>Jenis</th><th>Periode</th><th>Personel</th><th>Diunggah</th><th>Aksi</th></tr></thead><tbody>';
       r.data.forEach(function(s){
-        h+='<tr><td>'+esc(s.nomor)+'</td><td>'+esc(stFmtTgl(s.mulai))+' \u2013 '+esc(stFmtTgl(s.selesai))+'</td><td>'+s.personel+' ('+s.lampiran+' lamp.)</td><td>'+esc(s.oleh)+'</td><td>'
+        h+='<tr><td>'+esc(s.nomor)+'</td><td>'+esc(stJnsNama(s.jenis))+'</td><td>'+esc(stFmtTgl(s.mulai))+' \u2013 '+esc(stFmtTgl(s.selesai))+'</td><td>'+s.personel+' ('+s.lampiran+' lamp.)</td><td>'+esc(s.oleh)+'</td><td>'
           +'<button type="button" class="st-ib" data-lihat="'+esc(s.id)+'">Lihat</button>'
           +(/^https:\/\//.test(s.url)?'<a class="st-ib" style="text-decoration:none;display:inline-block" href="'+esc(s.url)+'" target="_blank" rel="noopener">PDF</a>':'')
           +(s.bisaHapus?'<button type="button" class="st-ib bad" data-hapus="'+esc(s.id)+'">Hapus</button>':'')+'</td></tr>';
@@ -1710,8 +1715,17 @@ body.menu-open{overscroll-behavior:none}
       box.innerHTML=h+'</tbody></table></div><p class="msg" id="stMsg3" role="status"></p>';
     });
   }
+  function stJnsNama(v){for(var i=0;i<ST_JNS.length;i++)if(ST_JNS[i][0]===v)return ST_JNS[i][1];return 'Umum';}
+  function stPilihJenis(v){ // ganti jenis surat: hasil baca PDF sebelumnya dibuang agar tidak tersimpan dengan jenis yang salah
+    STU.jenis=v;STU.cur=null;
+    $('stJns').querySelectorAll('button').forEach(function(b){var on=b.dataset.v===v;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);});
+    $('stH').textContent='Unggah Surat Tugas '+stJnsNama(v);$('stJnsH').textContent=ST_JNS_H[v];
+    $('stPrev').innerHTML='';msg($('stMsg').parentNode,'','');
+  }
   function stInit(){
     var drop=$('stDrop'),inp=$('stIn');
+    STU.jenis='umum';
+    if($('stJns'))$('stJns').addEventListener('click',function(e){var b=e.target.closest('button');if(!b||STU.busy||b.dataset.v===STU.jenis)return;stPilihJenis(b.dataset.v);});
     if(drop&&inp){ // halaman unggah (Admin). Halaman lihat-saja tidak punya kotak unggah.
     drop.addEventListener('click',function(){inp.click();});
     drop.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();inp.click();}});
@@ -2514,6 +2528,8 @@ body.menu-open{overscroll-behavior:none}
     "Unggah Surat Tugas":"Upload Assignment Letter","Tarik berkas PDF ke sini atau klik untuk memilih":"Drag a PDF here or click to choose","Pilih berkas PDF surat tugas":"Choose the assignment letter PDF file",
     "Aplikasi akan membaca nomor surat dan pembagian tugas pada lampiran. Maksimal 8 MB.":"The app will read the letter number and duty roster from the attachment. Maximum 8 MB.",
     "Ukuran berkas maksimal 8 MB.":"Maximum file size is 8 MB.","Berkas harus berformat PDF.":"The file must be a PDF.","Berkas tidak dapat dibaca.":"The file cannot be read.","Membaca PDF…":"Reading PDF…",
+    "Unggah Surat Tugas Umum":"Upload General Assignment Letter","Unggah Surat Tugas PAM":"Upload PAM Assignment Letter","Unggah Surat Tugas Patroli":"Upload Patrol Assignment Letter","Unggah Surat Tugas Perda":"Upload Perda Assignment Letter","Jenis surat tugas":"Assignment letter type","Jenis":"Type",
+    "Surat tugas umum: piket dan penugasan harian lainnya.":"General assignment letter: piket and other daily duties.","Surat tugas khusus Pengamanan (PAM).":"Special assignment letter for security (PAM).","Surat tugas khusus Patroli.":"Special assignment letter for patrol.","Surat tugas khusus Penegakan Perda.":"Special assignment letter for regional regulation (Perda) enforcement.",
     "Hasil Pembacaan":"Reading Result","PDF terbaca. Periksa hasilnya, lalu klik SIMPAN.":"PDF read. Check the result, then click SAVE.","Timpa surat lama":"Overwrite old letter",
     "Surat Tugas Tersimpan":"Saved Assignment Letters","Belum ada surat tugas tersimpan.":"No saved assignment letters yet.","Rincian Surat Tugas":"Assignment Letter Details","Surat tidak ditemukan.":"Letter not found.","Surat tugas dihapus.":"Assignment letter deleted.",
     "NOMOR SURAT":"LETTER NUMBER","TANGGAL SURAT":"LETTER DATE","PERIODE TUGAS":"DUTY PERIOD","LAMPIRAN / PERSONEL":"ATTACHMENTS / PERSONNEL","Periode":"Period","Dasar:":"Basis:","Diunggah":"Uploaded","Aksi":"Action","Status":"Status",
