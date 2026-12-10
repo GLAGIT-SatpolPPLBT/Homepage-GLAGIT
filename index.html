@@ -1923,9 +1923,9 @@ body.menu-open{overscroll-behavior:none}
       return hariTgl(rjOn()&&tm.value?tm.value:tgl.value);
     }
     function akhirTgl(){return rjOn()&&ts.value?ts.value:tgl.value;}
-    function judulBaris(){ // ["LAPORAN PIKET RUMAH JABATAN BUPATI","BULAN DESEMBER"]
+    function judulBaris(){ // satu baris: LAPORAN PIKET <LOKASI PIKET> BULAN <BULAN> <TAHUN>, mis. LAPORAN PIKET RUMAH JABATAN BUPATI BULAN DESEMBER 2026
       var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(tgl.value),lj=lpJudulLok(lok.value).toUpperCase();
-      var a=['LAPORAN PIKET'+(lj?' '+lj:'')];if(m)a.push('BULAN '+LAP_BLN[+m[2]-1].toUpperCase());return a;
+      return ['LAPORAN PIKET'+(lj?' '+lj:'')+(m?' BULAN '+LAP_BLN[+m[2]-1].toUpperCase()+' '+m[1]:'')];
     }
     function waktuTeks(){var a=$('lpMul').value,b=$('lpSel').value;return a&&b?a+' WITA - '+b+' WITA':'';}
     function dataRows(){return [['Nama',$('lpNama').value],['NIP',nip],['Surat Tugas',cur&&cur.nomor||''],['Lokasi',lok.value],['Hari/Tanggal',tglTeks()],['Waktu',waktuTeks()]];}
@@ -2059,7 +2059,11 @@ body.menu-open{overscroll-behavior:none}
   }
 
   // ===== MENU LAPORAN PERDA / PAM / PATROLI (format sama) =====
-  var LAP={perda:{p:'pd',j:'perda',fn:'apiSimpanLaporanPerda',nama:'Perda'},pam:{p:'pm',j:'pam',fn:'apiSimpanLaporanPam',nama:'PAM'},patroli:{p:'pt',j:'patroli',fn:'apiSimpanLaporanPatroli',nama:'Patroli'}};
+  var LAP={
+    perda:{p:'pd',j:'perda',fn:'apiSimpanLaporanPerda',nama:'Perda',jk:'Jenis Kegiatan',jkPh:'Contoh: Pelaksanaan tugas ketentraman dan ketertiban umum serta perlindungan masyarakat dan penegakan peraturan daerah',jkHint:'Ketik jenis kegiatan. Terisi otomatis bila ada Surat Tugas penegakan Perda atas nama Anda pada tanggal di atas. Lokasi pada judul diambil dari Kelurahan di bawah.'},
+    pam:{p:'pm',j:'pam',fn:'apiSimpanLaporanPam',nama:'PAM',jk:'Jenis Kegiatan',jkPh:'Contoh: Pengamanan Missa Paskah',jkHint:'Ketik jenis kegiatan. Terisi otomatis bila ada Surat Tugas PAM atas nama Anda pada tanggal di atas.',lk:'Lokasi PAM',lkPh:'Contoh: Gereja Paroki Pada'},
+    patroli:{p:'pt',j:'patroli',fn:'apiSimpanLaporanPatroli',nama:'Patroli'}
+  };
   var LAP_MAX=5,LAP_BLN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
   var WIL=null; // pohon wilayah [{k,l:[{n,r:[]}]}], dimuat sekali per sesi
   function lapHTML(c){
@@ -2071,7 +2075,8 @@ body.menu-open{overscroll-behavior:none}
     +'<div class="lp-row"><div class="pf-g lp-in"><label for="'+p+'B">Bulan</label><input id="'+p+'B" type="text" readonly tabindex="-1"></div>'
     +'<div class="pf-g lp-in"><label for="'+p+'Y">Tahun</label><input id="'+p+'Y" type="text" readonly tabindex="-1"></div></div>'
     +'<div class="pf-g lp-in"><label for="'+p+'Nama">Nama Lengkap Petugas</label><input id="'+p+'Nama" type="text" readonly tabindex="-1"></div>'
-    +'<div class="pf-g lp-in"><label for="'+p+'Lok">Lokasi Tugas</label><select id="'+p+'Lok" disabled><option value="">Memuat\u2026</option></select><span class="pf-hint" id="'+p+'LokH"></span></div>'
+    +(c.jk?'<div class="pf-g lp-in"><label for="'+p+'Lok">'+c.jk+'</label><input id="'+p+'Lok" type="text" maxlength="250" list="'+p+'LokL" autocomplete="off" placeholder="'+esc(c.jkPh)+'"><datalist id="'+p+'LokL"></datalist><span class="pf-hint" id="'+p+'LokH">'+esc(c.jkHint)+'</span></div>':'')
+    +(c.lk?'<div class="pf-g lp-in"><label for="'+p+'Lp">'+c.lk+'</label><input id="'+p+'Lp" type="text" maxlength="150" autocomplete="off" placeholder="'+esc(c.lkPh)+'"><span class="pf-hint">Nama tempat yang tampil pada judul laporan setelah kata "DI".</span></div>':'')
     +'<div class="pf-g lp-in"><label for="'+p+'Kec">Lokasi \u2013 Kecamatan</label><select id="'+p+'Kec"><option value="">Memuat\u2026</option></select><span class="pf-hint" id="'+p+'WH"></span></div>'
     +'<div class="pf-g lp-in" id="'+p+'KelW" style="display:none"><label for="'+p+'Kel">Kelurahan</label><select id="'+p+'Kel"></select></div>'
     +'<div class="pf-g lp-in" id="'+p+'RtW" style="display:none"><label for="'+p+'Rt">RT/RW</label><input id="'+p+'Rt" type="text" maxlength="20" placeholder="Contoh: 001/002" autocomplete="off"></div>'
@@ -2128,13 +2133,16 @@ body.menu-open{overscroll-behavior:none}
       if(lok&&rt.value.trim())lok+=' (RT/RW '+rt.value.trim()+')';
       return lok;
     }
-    function judulBaris(){ // ["LAPORAN PAM PASAR LEWOLEBA","BULAN DESEMBER"]
-      var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(tgl.value),lj=lpJudulLok($(p+'Lok').value).toUpperCase();
-      var a=['LAPORAN '+c.nama.toUpperCase()+(lj?' '+lj:'')];if(m)a.push('BULAN '+LAP_BLN[+m[2]-1].toUpperCase());return a;
+    function judulBaris(){ // satu baris judul: Perda/PAM = LAPORAN <jenis kegiatan> DI <lokasi>; Patroli = LAPORAN KEGIATAN PATROLI BULAN <bulan>
+      var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(tgl.value),jk=c.jk?$(p+'Lok').value.trim().toUpperCase():'',t;
+      if(!c.jk)t='LAPORAN KEGIATAN PATROLI'+(m?' BULAN '+LAP_BLN[+m[2]-1].toUpperCase():'');
+      else if(c.lk){var lp=$(p+'Lp').value.trim().toUpperCase();t='LAPORAN '+(jk||c.nama.toUpperCase())+(lp?' DI '+lp:'');}
+      else t='LAPORAN '+(jk||c.nama.toUpperCase())+(kel.value?' DI KELURAHAN '+kel.value.toUpperCase():'');
+      return [t];
     }
     function dataRows(){
       var hr=$(p+'H').value,tt=tglTeks();
-      return [['Nama',$(p+'Nama').value],['NIP',nip],['Surat Tugas',cur&&cur.nomor||''],['Lokasi Tugas',$(p+'Lok').value],['Lokasi',lokTeks()],['Alamat',$(p+'Al').value.trim()],['Hari/Tanggal',hr&&tt?hr+', '+tt:'']];
+      return [['Nama',$(p+'Nama').value],['NIP',nip]].concat(cur&&cur.nomor?[['Surat Tugas',cur.nomor]]:[],(c.jk?[[c.jk,$(p+'Lok').value.trim()]]:[]),(c.lk?[[c.lk,$(p+'Lp').value.trim()]]:[]),[['Lokasi',lokTeks()],['Alamat',$(p+'Al').value.trim()],['Hari/Tanggal',hr&&tt?hr+', '+tt:'']]);
     }
     function pvMeta(){ // preview bergaya dokumen (sama dengan Laporan Piket)
       $(p+'PvT').innerHTML=judulBaris().map(esc).join('<br>');
@@ -2143,31 +2151,36 @@ body.menu-open{overscroll-behavior:none}
       var tt=tglTeks();$(p+'PvTg').textContent=tt?'Lewoleba, '+tt:'';
       $(p+'PvN').textContent=$(p+'Nama').value;$(p+'PvP').textContent=nip?'NIP. '+nip:'';
     }
-    function setLok(det,info,hint){ // det = [{judul,nomor,...}] lokasi sejenis menu ini dari Surat Tugas
-      lokList=det||[];var s=$(p+'Lok');
-      s.innerHTML=lokList.length?lokList.map(function(o){return '<option value="'+esc(o.judul)+'">'+esc(o.judul)+'</option>';}).join(''):'<option value="">'+esc(info||'')+'</option>';
-      s.disabled=lokList.length<2;cur=lokList[0]||null;
-      $(p+'LokH').textContent=hint||'Terisi otomatis dari Surat Tugas '+c.nama+' yang mencantumkan nama Anda pada tanggal di atas.';
+    var lokManual=false; // true bila petugas mengetik sendiri; isian otomatis dari Surat Tugas tidak menimpa ketikan petugas
+    function setLok(det){ // det = lampiran Surat Tugas sejenis menu ini (hanya PAM & Perda); dipakai sebagai saran dan isian otomatis
+      lokList=det||[];if(!c.jk){pvMeta();return;}var s=$(p+'Lok');
+      $(p+'LokL').innerHTML=lokList.map(function(o){return '<option value="'+esc(o.judul)+'"></option>';}).join('');
+      if(!lokManual)s.value=lokList.length?lokList[0].judul:'';
+      cur=lokList.filter(function(o){return o.judul.toLowerCase()===s.value.trim().toLowerCase();})[0]||null;
+      $(p+'LokH').textContent=lokList.length>1?'Anda tercantum pada '+lokList.length+' lokasi pada tanggal ini. Pilih dari saran atau ketik sendiri.':c.jkHint;
       pvMeta();
     }
-    function muatLokasi(){
+    function muatLokasi(){ // nama & NIP selalu dimuat; saran jenis kegiatan hanya untuk menu yang punya isian Jenis Kegiatan (PAM, Perda)
       var t=tgl.value;
-      if(!t){setLok(null,'Pilih tanggal dahulu');return;}
-      setLok(null,'Memuat\u2026');
-      lpApi('apiLokasiPiket',[SESSION,t,c.j],function(r){ // server hanya mengirim lokasi sejenis menu ini (c.j)
+      if(!t){setLok(null);return;}
+      setLok(null);
+      lpApi('apiLokasiPiket',[SESSION,t,c.j],function(r){
         lpSync(r);
         var hi=lpToday();tgl.max=hi;
         if(tgl.value>hi){tgl.value=hi;isi();muatLokasi();return;}
         if(tgl.value!==t)return; // tanggal sudah diganti lagi
-        if(!r||!r.ok){setLok(null,'Gagal memuat');msg(f,(r&&r.message)||'Gagal memuat lokasi tugas.','err');return;}
+        if(!r||!r.ok){msg(f,(r&&r.message)||'Gagal memuat data petugas.','err');return;}
         if(r.nama)$(p+'Nama').value=r.nama;
         if(typeof r.nip==='string')nip=r.nip;
         var det=(r.detail&&r.detail.length)?r.detail:(r.data||[]).map(function(j){return {judul:j};});
-        if(!det.length){setLok(null,'Tidak ada penugasan '+c.nama+' atas nama Anda pada tanggal ini');return;}
-        setLok(det,'',det.length>1?'Anda tercantum pada '+det.length+' lokasi '+c.nama+' pada tanggal ini. Pilih salah satu.':'');
+        setLok(c.jk?det:null);
       });
     }
-    $(p+'Lok').addEventListener('change',function(){cur=lokList.filter(function(o){return o.judul===$(p+'Lok').value;})[0]||null;pvMeta();});
+    if(c.jk)$(p+'Lok').addEventListener('input',function(){
+      var v=this.value;lokManual=!!v.trim();
+      cur=lokList.filter(function(o){return o.judul.toLowerCase()===v.trim().toLowerCase();})[0]||null;pvMeta();
+    });
+    if(c.lk)$(p+'Lp').addEventListener('input',pvMeta);
     function pilihKec(){ // buka Kelurahan setelah Kecamatan dipilih
       var K=curKec();show('RtW',false);show('AlW',false);show('KelW',!!K);
       if(K)kel.innerHTML=opts('Pilih kelurahan',K.l.map(function(x){return x.n;}));
@@ -2195,6 +2208,8 @@ body.menu-open{overscroll-behavior:none}
     $(p+'Dl').addEventListener('click',function(){ // DOWNLOAD: PDF laporan dari isian yang tampil di preview
       var b=$(p+'Dl'),box=b.parentNode,ur=LU.join();
       if(!tgl.value){msg(box,'Pilih tanggal laporan dahulu.','err');return;}
+      if(c.jk&&!$(p+'Lok').value.trim()){msg(box,'Isi '+c.jk+' dahulu.','err');return;}
+      if(c.lk&&!$(p+'Lp').value.trim()){msg(box,'Isi '+c.lk+' dahulu.','err');return;}
       if(!ur.length){msg(box,'Isi uraian kegiatan dahulu.','err');return;}
       msg(box,'','');b.disabled=true;var t0=b.textContent;b.textContent='Menyiapkan PDF\u2026';
       lpBuatPdf({judul:judulBaris(),rows:dataRows(),uraian:ur,foto:fotos.map(function(q){return q.s;}),kesimpulan:null,ttdTgl:'Lewoleba, '+tglTeks(),nama:$(p+'Nama').value,nip:nip,logoKiri:LP_LOGO_KIRI,logoKanan:LP_LOGO_KANAN
@@ -2235,6 +2250,9 @@ body.menu-open{overscroll-behavior:none}
       if(!tgl.value){msg(f,'Pilih tanggal.','err');return;}
       var hi=lpToday();tgl.max=hi;
       if(tgl.value>hi){msg(f,'Tanggal tidak boleh melebihi hari ini.','err');return;}
+      var jk=c.jk?$(p+'Lok').value.trim():'',lp=c.lk?$(p+'Lp').value.trim():'';
+      if(c.jk&&jk.length<3){msg(f,'Isi '+c.jk+' (minimal 3 karakter).','err');return;}
+      if(c.lk&&lp.length<3){msg(f,'Isi '+c.lk+' (minimal 3 karakter).','err');return;}
       var L=curKel();
       if(!kec.value){msg(f,'Pilih kecamatan.','err');return;}
       if(!kel.value){msg(f,'Pilih kelurahan.','err');return;}
@@ -2250,11 +2268,11 @@ body.menu-open{overscroll-behavior:none}
       if(!fotos.length){msg(f,'Tambahkan minimal 1 foto dokumentasi.','err');return;}
       if(!rid)rid=lpRid();
       msg(f,'','');busy(f,true);
-      lapApi(c.fn,[SESSION,{rid:rid,tanggal:tgl.value,lokasiTugas:$(p+'Lok').value,kecamatan:kec.value,kelurahan:kel.value,rtrw:rtv,alamat:al,uraian:ur,foto:fotos.map(function(q){return q.s;})}],function(r){
+      lapApi(c.fn,[SESSION,{rid:rid,tanggal:tgl.value,kegiatan:jk,lokasiKegiatan:lp,kecamatan:kec.value,kelurahan:kel.value,rtrw:rtv,alamat:al,uraian:ur,foto:fotos.map(function(q){return q.s;})}],function(r){
         busy(f,false);
         if(!r||!r.ok){msg(f,(r&&r.message)||'Gagal menyimpan.','err');return;}
         rid='';$(p+'Al').value='';rt.value='';LU.reset();fotos=[];gambar();
-        kec.value='';pilihKec();msg(f,r.message,'ok');
+        kec.value='';pilihKec();if(c.jk)$(p+'Lok').value='';if(c.lk)$(p+'Lp').value='';lokManual=false;muatLokasi();msg(f,r.message,'ok');
       });
     });
     isi();muatLokasi();
