@@ -890,7 +890,7 @@ body.menu-open{overscroll-behavior:none}
     document.querySelectorAll('.ct-menu').forEach(function(m){
       m.textContent='';
       if(r&&r.ok&&(r.wa||r.email)){
-        var t='Halo Admin GLAGIT, saya butuh bantuan terkait akun.',h='';
+        var t='Halo Admin GLAGIT, saya butuh bantuan terkait login masuk ke aplikasi',h='';
         if(r.wa)h+='<a href="https://wa.me/'+encodeURIComponent(r.wa)+'?text='+encodeURIComponent(t)+'" target="_blank" rel="noopener">'+ICO_WA+'<span>Via WhatsApp</span></a>';
         if(r.email)h+='<a href="https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(r.email)+'&su='+encodeURIComponent('GLAGIT - Bantuan')+'&body='+encodeURIComponent(t)+'" target="_blank" rel="noopener">'+ICO_GM+'<span>Via e-Mail</span></a>';
         m.innerHTML=h;
