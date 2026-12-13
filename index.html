@@ -39,6 +39,8 @@ body{
   display:flex;flex-direction:column;justify-content:center;
   transition:opacity .5s ease,transform .6s ease;
 }
+.card{transition:height .4s ease}
+@media (min-width:721px){.card.signup-mode{height:490px}}
 .signin{left:0}
 .signup{left:50%;opacity:0;pointer-events:none;transform:translateX(30px)}
 .card.signup-mode .signin{opacity:0;pointer-events:none;transform:translateX(-30px)}
@@ -670,6 +672,10 @@ body.menu-open{overscroll-behavior:none}
       <input name="nama" type="text" placeholder="Full name" autocomplete="name" aria-label="Full name">
     </div>
     <div class="field">
+      <svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
+      <input name="nip" type="text" inputmode="numeric" placeholder="NIP" autocomplete="off" aria-label="NIP" maxlength="25">
+    </div>
+    <div class="field">
       <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
       <input name="username" type="text" placeholder="Username" autocomplete="username" aria-label="Username" maxlength="30">
     </div>
@@ -866,15 +872,22 @@ body.menu-open{overscroll-behavior:none}
   });
   document.getElementById('formUp').addEventListener('submit',function(e){
     e.preventDefault();var f=e.target;
-    var nama=f.nama.value.trim(),u=f.username.value.trim(),em=f.email.value.trim(),p=f.password.value;
+    var nama=f.nama.value.trim(),nip=f.nip.value.replace(/[\s.\-]/g,''),u=f.username.value.trim(),em=f.email.value.trim(),p=f.password.value;
     if(!nama){msg(f,'Full name is required.','err');return;}
+    if(!/^\d{18}$/.test(nip)){msg(f,'NIP must be exactly 18 digits.','err');return;}
     if(!/^[A-Za-z0-9._-]{3,30}$/.test(u)){msg(f,'Username must be 3-30 characters: letters, numbers, dots, underscores or hyphens.','err');return;}
     if(!MAIL_RE.test(em)){msg(f,'Invalid email format.','err');return;}
     if(p.length<8){msg(f,'Password must be at least 8 characters.','err');return;}
     msg(f,'','');busy(f,true);
-    call('apiRegister',[nama,u,em,p],function(r){
+    call('apiRegister',[nama,u,em,p,nip],function(r){
       busy(f,false);
       if(!r.ok){msg(f,r.message,'err');return;}
+      if(r.pending){
+        f.reset();msg(f,'','');go('in');
+        var fi=document.getElementById('formIn');msg(fi,r.message,'ok');
+        if(r.waUrl){var m=fi.querySelector('.msg'),a=document.createElement('a');a.href=r.waUrl;a.target='_blank';a.rel='noopener';a.textContent=' Notify admin via WhatsApp';m.appendChild(a);}
+        return;
+      }
       if(r.token){SESSION=r.token;ROLE=r.role||'anggota';saveSess(r.token,r.nama||nama,ROLE);f.reset();msg(f,'','');enterFx(r.nama||nama,r.username||u);prepFolder(r.token,400);return;}
       f.reset();msg(f,'','');go('in');msg(document.getElementById('formIn'),r.message+' Please sign in.','ok');
     });
