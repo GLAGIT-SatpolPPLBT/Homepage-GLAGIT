@@ -856,6 +856,8 @@ body.menu-open{overscroll-behavior:none}
     card.classList.toggle('forgot-mode',m==='forgot');
     card.classList.remove('step2');
   }
+  // Fungsi yang mengunggah PDF besar & menulis ke Drive/Firebase butuh waktu lebih lama (batas Apps Script 6 menit).
+  var LONG_FN={apiSimpanDasarHukum:1,apiSimpanSuratTugas:1};
   function call(fn,args,done){
     if(!HAS_GS){done({ok:false,message:'Server not connected. Set API_URL in Index.html.'});return;}
     if(IN_GAS){ // dibuka lewat Apps Script
@@ -864,7 +866,7 @@ body.menu-open{overscroll-behavior:none}
       r[fn].apply(r,args);return;
     }
     // di-host sendiri: POST JSON teks-biasa ke Web App (tanpa preflight CORS)
-    var fin=false,ctl=window.AbortController?new AbortController():null,tm=setTimeout(function(){if(ctl)ctl.abort();},120000);
+    var fin=false,ctl=window.AbortController?new AbortController():null,tm=setTimeout(function(){if(ctl)ctl.abort();},LONG_FN[fn]?330000:120000);
     function end(o){if(fin)return;fin=true;clearTimeout(tm);done(o);}
     fetch(API_URL,{method:'POST',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:fn,args:args}),signal:ctl?ctl.signal:undefined})
       .then(function(res){return res.json();})
@@ -2048,6 +2050,7 @@ body.menu-open{overscroll-behavior:none}
         var b=document.createElement('button');b.type='button';b.className='ghost';b.textContent='Timpa Perda lama';b.style.cssText='margin-left:10px;padding:6px 16px;font-size:14px';
         b.addEventListener('click',function(){dhSimpan(true);});m.appendChild(b);return;
       }
+      if(r&&!r.ok&&/Could not connect/.test(r.message||'')){msg(m.parentNode,'Koneksi terputus atau terlalu lama. Perda mungkin sudah tersimpan: periksa daftar Perda sebelum mencoba lagi (bila sudah ada, tombol Timpa akan muncul).','err');dhDaftar();return;}
       if(!r||!r.ok){msg(m.parentNode,(r&&r.message)||'Gagal menyimpan.','err');return;}
       DHU.cur=null;$('dhPrev').innerHTML='';msg($('dhMsg').parentNode,r.message,'ok');dhDaftar();
     });
